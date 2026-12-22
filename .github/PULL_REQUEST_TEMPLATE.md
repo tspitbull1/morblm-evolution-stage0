@@ -1,11 +1,11 @@
 ## Summary
-- What does this PR change and why?
+- What MorbLM model modification, organ, or Runtime v1.0 change does this PR make?
 - Scope: [ ] Runtime / CLI / Adapter  [ ] Organ / Training / Eval  [ ] Hygiene / Docs / CI
 
 ## Reproducibility & Tests
-- [ ] `VERSION`, `pyproject.toml`, and updated `reports/**/*.json` remain consistent.
+- [ ] `VERSION`, `pyproject.toml`, `artifacts_manifest.json`, and updated `reports/**/*.json` remain consistent.
 - [ ] Frozen backbone policy (`0%` base weights modified at runtime) preserved.
-- [ ] Automated checks ran locally (`pytest` lightweight suite + `py_compile`).
+- [ ] Automated checks ran locally (`pytest tests/test_repo_consistency.py tests/test_manifest_integrity.py tests/test_privacy_hygiene.py`).
 
 ## Privacy & Portability Checklist
 - [ ] No hardcoded absolute home-directory paths (e.g., user-specific home folders or `C:\Users\...`).

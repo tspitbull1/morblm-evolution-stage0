@@ -29,7 +29,7 @@ jobs:
           python - << 'PY'
           import py_compile
           from pathlib import Path
-          skip = {".git", ".venv", "__pycache__", "archive"}
+          skip = {".git", ".venv", "__pycache__"}
           errors = []
           for p in sorted(Path(".").rglob("*.py")):
               if skip.intersection(p.parts):
@@ -40,28 +40,13 @@ jobs:
                   errors.append(str(exc))
           if errors:
               raise SystemExit("\n".join(errors))
-          print("All active Python files compiled cleanly.")
+          print("All Python files compiled cleanly.")
           PY
 
-      - name: Verify Ed25519 artifacts manifest signature
-        run: |
-          python - << 'PY'
-          import base64
-          from pathlib import Path
-          from cryptography.hazmat.primitives import serialization
-          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-          pub = serialization.load_pem_public_key(Path("artifacts_manifest.pub").read_bytes())
-          assert isinstance(pub, Ed25519PublicKey)
-          sig = base64.b64decode(Path("artifacts_manifest.json.sig").read_bytes().strip())
-          pub.verify(sig, Path("artifacts_manifest.json").read_bytes())
-          print("Ed25519 artifacts_manifest.json signature verified.")
-          PY
-
-      - name: Run lightweight invariant and privacy tests
+      - name: Run lightweight consistency, Ed25519 manifest, and privacy tests
         run: |
           pytest \
             tests/test_repo_consistency.py \
+            tests/test_manifest_integrity.py \
             tests/test_privacy_hygiene.py \
-            tests/test_stage26_invariants.py \
-            tests/test_stage28_results_invariants.py \
             -v

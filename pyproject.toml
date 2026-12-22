@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "morblm-runtime"
 version = "1.29.2"
-description = "Applied MorbLM LLM modernization and modular neuro-symbolic Runtime v1.0 built on CGE-Studio research."
+description = "MorbLM — Модифікація мовної моделі (10.35M) та модульний Runtime v1.0 на основі досліджень CGE Studio."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -34,10 +34,6 @@ ml = [
 onnx = [
     "onnxruntime>=1.17",
 ]
-ui = [
-    "nicegui>=2.0",
-    "psutil>=5.9",
-]
 dev = [
     "pytest>=8.0",
 ]
@@ -46,24 +42,14 @@ dev = [
 Repository = "https://github.com/tspitbull1/morblm-evolution-stage0"
 ResearchLab = "https://github.com/tspitbull1/CGE-Studio"
 
+[tool.setuptools]
+py-modules = ["morblm_unified_cli"]
+
 [tool.setuptools.packages.find]
 include = [
-    "adapters*",
-    "analyst*",
-    "app*",
-    "benchmark*",
-    "causal*",
-    "core*",
-    "database*",
-    "diagnostics*",
-    "donors*",
-    "experiments*",
     "integrations*",
-    "interventions*",
-    "memory*",
     "models*",
-    "optimization*",
-    "research*",
+    "scripts*",
 ]
 
 [tool.pytest.ini_options]
