@@ -36,8 +36,8 @@ def quantize_organ_int8_fake(organ: GeometricOrgan) -> tuple[GeometricOrgan, int
 def main() -> None:
     t0 = time.time()
     device = torch.device("cpu")
-    donor_p = Path("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    organ_p = Path("/home/bromidze/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt")
+    donor_p = Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"
+    organ_p = Path.home() / "CGE_DATA/validated_models/GOR02_binary_L5_r48.pt"
     blind_p = Path("datasets/stage12_binary_v1/blind.jsonl")
 
     donor, cfg, tok, *_ = load_guppy(str(donor_p))

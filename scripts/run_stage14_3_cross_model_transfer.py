@@ -67,9 +67,9 @@ def main() -> None:
     blind_seeds = [202612, 202677, 202699]
     abstain_cats = {"insufficient_evidence", "contested_conflict"}
 
-    guppy_p = Path("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    morb_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
-    sae_p = Path("/home/bromidze/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt")
+    guppy_p = Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"
+    morb_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
+    sae_p = Path.home() / "CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt"
 
     guppy, cfg, tok, *_ = load_guppy(str(guppy_p))
     morb, _, _, *_ = load_guppy(str(morb_p))

@@ -4,7 +4,7 @@ import random
 from pathlib import Path
 from tokenizers import Tokenizer
 
-TOK_PATH = Path("/home/bromidze/guppylm/data/tokenizer.json")
+TOK_PATH = Path.home() / "guppylm/data/tokenizer.json"
 OUT_DIR = Path("datasets/stage12_binary_v1")
 SYS = "Перевір твердження за фактом. Відповідай лише одним словом: ТАК або НІ."
 

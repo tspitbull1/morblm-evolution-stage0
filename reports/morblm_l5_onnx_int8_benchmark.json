@@ -26,6 +26,6 @@
   },
   "speedup_int8_vs_pt_x": 61.15,
   "target_lt_10ms_met": true,
-  "onnx_int8_path": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_L5_int8.onnx",
+  "onnx_int8_path": "~/CGE_DATA/validated_models/MorbLM_v0.4b_L5_int8.onnx",
   "wall_sec": 38.08
 }

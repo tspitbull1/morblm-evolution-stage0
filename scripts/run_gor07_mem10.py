@@ -43,8 +43,8 @@ def run_loaded_on_suite(mdl, tok, cfg, suite: list[dict], max_new: int = 48) -> 
 def main() -> None:
     t0 = time.time()
     device = torch.device("cpu")
-    target_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
-    organ_p = Path("/home/bromidze/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt")
+    target_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
+    organ_p = Path.home() / "CGE_DATA/validated_models/GOR02_binary_L5_r48.pt"
     train_rows = load_jsonl(Path("datasets/stage12_binary_v1/train.jsonl"))
 
     target, cfg, tok, *_ = load_guppy(str(target_p))

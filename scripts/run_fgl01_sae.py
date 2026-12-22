@@ -64,7 +64,7 @@ def main() -> None:
     layer_idx = 5
     l1_coeff = 3e-2
 
-    guppy_p = Path("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
+    guppy_p = Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"
     model, cfg, tok, *_ = load_guppy(str(guppy_p))
     for p in model.parameters():
         p.requires_grad_(False)
@@ -113,7 +113,7 @@ def main() -> None:
         dead_pct = float((feat_freq == 0).float().mean().item() * 100.0)
         top_vals, top_idx = torch.topk(feat_freq, k=8)
 
-    out_ckpt = Path("/home/bromidze/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt")
+    out_ckpt = Path.home() / "CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt"
     torch.save({"layer": layer_idx, "d_model": cfg.d_model, "expansion": 4, "state_dict": sae.state_dict()}, out_ckpt)
 
     report = {

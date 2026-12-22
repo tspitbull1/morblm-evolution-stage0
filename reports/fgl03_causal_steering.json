@@ -1,8 +1,8 @@
 {
   "repo_version": "v1.29.2",
   "experiment": "Feature Geometry Lab — FGL-03 Causal Steering & Ablation (GuppyLM L5)",
-  "model": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
-  "sae_checkpoint": "/home/bromidze/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt",
+  "model": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+  "sae_checkpoint": "~/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt",
   "layer": 5,
   "results": {
     "stage2_facts": {

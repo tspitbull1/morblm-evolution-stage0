@@ -1,8 +1,8 @@
 {
   "repo_version": "v1.29.2",
   "experiment": "GOR-01 — Layer-wise Linear CKA",
-  "donor": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
-  "target": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
+  "donor": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+  "target": "~/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
   "n_prompts": 64,
   "cka_by_layer": {
     "layer_0": 0.500014,

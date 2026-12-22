@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 from tokenizers import Tokenizer
 
-TOK_PATH = Path("/home/bromidze/guppylm/data/tokenizer.json")
+TOK_PATH = Path.home() / "guppylm/data/tokenizer.json"
 OUT_DIR = Path("datasets/stage2_v2")
 MAX_TOKENS = 200
 

@@ -1,7 +1,7 @@
 {
   "repo_version": "v1.29.2",
   "experiment": "Feature Geometry Lab — FGL-01 Sparse Autoencoder (GuppyLM_baseline)",
-  "model": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+  "model": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
   "layer": 5,
   "d_model": 384,
   "d_sae": 1536,
@@ -49,6 +49,6 @@
       "freq": 0.8965
     }
   ],
-  "sae_checkpoint": "/home/bromidze/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt",
+  "sae_checkpoint": "~/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt",
   "wall_sec": 9.11
 }

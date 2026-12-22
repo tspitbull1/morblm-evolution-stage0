@@ -1,13 +1,13 @@
 {
   "tokenizer": {
-    "path": "/home/bromidze/guppylm/data/tokenizer.json",
+    "path": "~/guppylm/data/tokenizer.json",
     "sha256": "8b4433cbc2ade1947832e822cce4de981b3014c27d4bc25f2fb135d07ba79e2d",
     "type": "BPE",
     "vocab_size": 3866,
     "matches_4096": false
   },
   "config": {
-    "path": "/home/bromidze/guppylm/checkpoints_v3_backup/config.json",
+    "path": "~/guppylm/checkpoints_v3_backup/config.json",
     "content": {
       "model": {
         "vocab_size": 4096,

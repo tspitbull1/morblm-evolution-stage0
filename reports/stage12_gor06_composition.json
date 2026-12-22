@@ -1,13 +1,13 @@
 {
   "repo_version": "v1.29.2",
   "experiment": "Stage 12 — GOR-06 Multi-Organ Composition (RMSNorm Bus)",
-  "target": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
+  "target": "~/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
   "organ_A": {
-    "path": "/home/bromidze/CGE_DATA/validated_models/GOR02_reasoning_L4_r48.pt",
+    "path": "~/CGE_DATA/validated_models/GOR02_reasoning_L4_r48.pt",
     "layer": 4
   },
   "organ_B": {
-    "path": "/home/bromidze/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt",
+    "path": "~/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt",
     "layer": 5
   },
   "base_weights_modified_pct": 0.0,

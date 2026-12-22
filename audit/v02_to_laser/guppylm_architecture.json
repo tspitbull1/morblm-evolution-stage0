@@ -1,5 +1,5 @@
 {
-  "file": "/home/bromidze/CGE_DATA/models/MorbLM/MorbLM_v0.2.pt",
+  "file": "~/CGE_DATA/models/MorbLM/MorbLM_v0.2.pt",
   "sha256": "bc8d597da66306c4019bb931e3c7340bf72f8df58aa1ece93066f621441bde94",
   "total_params": 10348032,
   "dtypes": [

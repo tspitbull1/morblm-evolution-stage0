@@ -1,7 +1,7 @@
 {
   "repo_version": "v1.29.2",
   "experiment": "Feature Geometry Lab — FGL-04 Multi-Layer SAE (L2-L5, GuppyLM_baseline)",
-  "model": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+  "model": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
   "layers_evaluated": [
     2,
     3,

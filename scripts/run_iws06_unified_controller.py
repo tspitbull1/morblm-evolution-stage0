@@ -57,7 +57,7 @@ def run_iwsp(route: int, prompt: str, eq_net, arith_net) -> str:
 def main() -> None:
     t0 = time.time()
     torch.manual_seed(42)
-    target_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
+    target_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
     target, cfg, tok, *_ = load_guppy(str(target_p))
     for p in target.parameters():
         p.requires_grad_(False)

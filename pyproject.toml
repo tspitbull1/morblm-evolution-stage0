@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "morblm-runtime"
+version = "1.29.2"
+description = "MorbLM — Модифікація мовної моделі (10.35M) та модульний Runtime v1.0 на основі досліджень CGE Studio."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+keywords = [
+    "llm",
+    "small-language-models",
+    "modular-ai",
+    "neuro-symbolic",
+    "model-editing",
+    "cpu-inference",
+    "onnx",
+    "pytorch",
+]
+dependencies = [
+    "cryptography>=42.0",
+]
+
+[project.optional-dependencies]
+ml = [
+    "torch>=2.1",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "transformers>=4.40",
+    "tokenizers>=0.15",
+]
+onnx = [
+    "onnxruntime>=1.17",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.urls]
+Repository = "https://github.com/tspitbull1/morblm-evolution-stage0"
+ResearchLab = "https://github.com/tspitbull1/CGE-Studio"
+
+[tool.setuptools]
+py-modules = ["morblm_unified_cli"]
+
+[tool.setuptools.packages.find]
+include = [
+    "integrations*",
+    "models*",
+    "scripts*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

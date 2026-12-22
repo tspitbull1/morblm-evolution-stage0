@@ -1,8 +1,8 @@
 {
   "repo_version": "v1.29.2",
   "version": "v1.15.1-v03b",
-  "source_checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
-  "output_checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4c_sft.pt",
+  "source_checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
+  "output_checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.4c_sft.pt",
   "sha256": "729610d57d29c549651b19cd6389c45400070572edc5d7619e8e97a5ab079bb6",
   "epochs": 4,
   "lr": 5e-05,

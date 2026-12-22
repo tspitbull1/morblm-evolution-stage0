@@ -79,7 +79,7 @@ def train_and_eval_layer(model, cfg, tok, rows_tr, domains_val, layer_idx: int, 
 
 def main() -> None:
     t0 = time.time()
-    guppy_p = Path("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
+    guppy_p = Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"
     model, cfg, tok, *_ = load_guppy(str(guppy_p))
     for p in model.parameters():
         p.requires_grad_(False)

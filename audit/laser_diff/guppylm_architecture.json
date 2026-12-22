@@ -1,5 +1,5 @@
 {
-  "file": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+  "file": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
   "sha256": "ea3ad7c4245722790c54154add639b854e719d42059fdb6d74ff2b3757d47432",
   "total_params": 10348032,
   "dtypes": [

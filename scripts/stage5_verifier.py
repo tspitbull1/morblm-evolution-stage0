@@ -82,7 +82,7 @@ def eval_ckpt(ckpt_path: Path, max_n: int = 100) -> dict:
 
 
 if __name__ == "__main__":
-    ckpt = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.5_reasoning.pt")
+    ckpt = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "CGE_DATA/validated_models/MorbLM_v0.5_reasoning.pt"
     res = eval_ckpt(ckpt)
     out = Path("reports/stage5_reasoning_verifier.json")
     out.write_text(json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

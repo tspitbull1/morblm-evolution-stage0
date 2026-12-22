@@ -2,9 +2,9 @@
   "repo_version": "v1.29.2",
   "experiment": "Feature Geometry Lab — FGL-10 Final Blind Causal Validation (Passport v2)",
   "passport_v2": {
-    "model_path": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+    "model_path": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
     "model_sha256": "ea3ad7c4245722790c54154add639b854e719d42059fdb6d74ff2b3757d47432",
-    "sae_path": "/home/bromidze/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt",
+    "sae_path": "~/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt",
     "sae_sha256": "5248d66670d2749ff7429cba1f4c5cb5f938f3bd0dc6f969a1718da6c4f80a5a",
     "layer": 5,
     "train_seed": 202601,

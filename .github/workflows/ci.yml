@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lightweight dependencies
+        run: python -m pip install --upgrade pip && python -m pip install pytest cryptography
+
+      - name: Compile Python modules
+        run: |
+          python - << 'PY'
+          import py_compile
+          from pathlib import Path
+          skip = {".git", ".venv", "__pycache__"}
+          errors = []
+          for p in sorted(Path(".").rglob("*.py")):
+              if skip.intersection(p.parts):
+                  continue
+              try:
+                  py_compile.compile(str(p), doraise=True)
+              except py_compile.PyCompileError as exc:
+                  errors.append(str(exc))
+          if errors:
+              raise SystemExit("\n".join(errors))
+          print("All Python files compiled cleanly.")
+          PY
+
+      - name: Run lightweight consistency, Ed25519 manifest, and privacy tests
+        run: |
+          pytest \
+            tests/test_repo_consistency.py \
+            tests/test_manifest_integrity.py \
+            tests/test_privacy_hygiene.py \
+            -v

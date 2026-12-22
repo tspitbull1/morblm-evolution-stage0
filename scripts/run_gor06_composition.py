@@ -27,9 +27,9 @@ def load_organ(path: Path, device: torch.device) -> tuple[GeometricOrgan, int]:
 def main() -> None:
     t0 = time.time()
     device = torch.device("cpu")
-    target_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
-    organ_a_p = Path("/home/bromidze/CGE_DATA/validated_models/GOR02_reasoning_L4_r48.pt")
-    organ_b_p = Path("/home/bromidze/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt")
+    target_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
+    organ_a_p = Path.home() / "CGE_DATA/validated_models/GOR02_reasoning_L4_r48.pt"
+    organ_b_p = Path.home() / "CGE_DATA/validated_models/GOR02_binary_L5_r48.pt"
 
     target, cfg, tok, *_ = load_guppy(str(target_p))
     for p in target.parameters():
