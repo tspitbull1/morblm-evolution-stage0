@@ -1,6 +1,6 @@
 # 🧬 Stage 14–15 Synthesis — Portable Program Induction & Predictive Representation Geometry
 
-Повний цикл експериментів із **3 незалежними blind seed**, `0%` змін базових ваг (SHA-256 Passport v2) і `matched-parameter` контролями на CPU (**Fasolka**).
+Повний цикл експериментів із **3 незалежними blind seed**, `0%` змін базових ваг (SHA-256 Passport v2) і `matched-parameter` контролями на CPU-only.
 
 ## 1. Зведена таблиця результатів
 | Етап | Статус | Ключовий результат | Звіт |

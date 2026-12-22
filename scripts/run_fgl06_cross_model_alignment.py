@@ -22,9 +22,9 @@ from scripts.train_gor_organ import load_jsonl
 
 def main() -> None:
     t0 = time.time()
-    guppy_p = Path("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    morb_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
-    sae_p = Path("/home/bromidze/CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt")
+    guppy_p = Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"
+    morb_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
+    sae_p = Path.home() / "CGE_DATA/validated_models/FGL01_sae_guppy_L5_4x.pt"
     atlas = json.loads(Path("reports/fgl02_feature_atlas.json").read_text(encoding="utf-8"))
 
     guppy, cfg, tok, *_ = load_guppy(str(guppy_p))

@@ -1,6 +1,6 @@
 # 🧬 Stage 17 Synthesis — Runtime Reliability, Generalization & Protocol Ablation (`v1.29.2`)
 
-Підсумок повної верифікації **MorbLM Runtime v1.0** на замороженому `MorbLM_v0.4b_sft` (`0%` змін базових ваг, CPU **Fasolka**).
+Підсумок повної верифікації **MorbLM Runtime v1.0** на замороженому `MorbLM_v0.4b_sft` (`0%` змін базових ваг, CPU-only).
 
 | Етап | Статус | Ключовий результат | Звіт |
 |---|---|---|---|

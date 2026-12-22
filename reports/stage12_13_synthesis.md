@@ -1,6 +1,6 @@
 # 📊 Підсумковий порівняльний звіт: Full SFT vs Portable Geometric Organ (Stage 12) vs iWSP (Stage 13)
 
-Експериментальне порівняння трьох парадигм навчання та модернізації 10.3M-параметрової моделі **MorbLM** на CPU-only обладнанні (**Fasolka**, Intel Core 5 1200, 32 GB RAM).
+Експериментальне порівняння трьох парадигм навчання та модернізації 10.3M-параметрової моделі **MorbLM** на CPU-only обладнанні (CPU-only, Intel Core 5 120U, 32 GB RAM).
 
 ## 1. Зведена порівняльна таблиця
 | Підхід | Змінені параметри | Базові ваги змінено | `stage2_v1` Blind | `stage12_binary` Blind | `stage5_reasoning` (delta/max) | `MEM-10` Blind (N=360) | 10× OOD узагальнення |

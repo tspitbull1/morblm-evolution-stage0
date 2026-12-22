@@ -1,6 +1,6 @@
 # 🧬 MorbLM Evolution Lab
 
-Локальна дослідницька платформа для аудиту, навчання, геометричної та модульної модернізації власної 10.3M-параметрової мовної моделі **MorbLM** на CPU-only обладнанні (**Fasolka**: Ubuntu Linux, Intel Core 5 1200, 32 GB RAM, 1 TB SSD, FP32).
+Локальна дослідницька платформа для аудиту, навчання, геометричної та модульної модернізації власної 10.3M-параметрової мовної моделі **MorbLM** на CPU-only обладнанні (локальне CPU-середовище: Ubuntu Linux, Intel Core 5 120U, 32 GB RAM, 1 TB SSD, FP32).
 
 > **Зв'язок із CGE Studio:** `MorbLM Evolution Lab` використовує дослідницьку інфраструктуру [`CGE Studio`](README.md) (`v1.29.2`), але ваги моделі **MorbLM** (`v0.2`–`v0.4b+`) версіонуються незалежно.
 > **Науковий контроль:** `GuppyLM_baseline.pt` (10,348,032 params, ~41.4 MB FP32) залишається незмінним; усі перевірки йдуть через `Train / Validation / Blind` та стандарт **Training Passport v2**.
@@ -27,7 +27,7 @@
 - Фінальний звіт **Feature Geometry Lab (`FGL-01`–`FGL-10`)**: [`reports/fgl_final_synthesis.md`](reports/fgl_final_synthesis.md)
 - Фінальний звіт **Stage 14–15 (Portable Program Induction & JEPA)**: [`reports/stage14_15_synthesis.md`](reports/stage14_15_synthesis.md)
 
-## ⚡ Продуктивність MorbLM Runtime v1.0 (Stage 16.1–16.2, CPU Fasolka)
+## ⚡ Продуктивність MorbLM Runtime v1.0 (Stage 16.1–16.2, CPU-only)
 
 **Розділення версій:**
 - **Backbone weights:** `MorbLM v0.4b_sft` (`34,301.8 KB`, заморожені, `0%` змін)

@@ -76,8 +76,8 @@ def main() -> None:
     seeds = [202612, 202677, 202699]
     layer_idx = 5
 
-    guppy_p = Path("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    morb_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
+    guppy_p = Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"
+    morb_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
     guppy, cfg, tok, *_ = load_guppy(str(guppy_p))
     morb, _, _, *_ = load_guppy(str(morb_p))
     for m in (guppy, morb):

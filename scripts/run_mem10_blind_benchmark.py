@@ -50,7 +50,7 @@ SYS_MSG = (
 
 def find_local_guppy_models() -> list[tuple[str, Path]]:
     found = []
-    val_dir = Path("/home/bromidze/CGE_DATA/validated_models")
+    val_dir = Path.home() / "CGE_DATA/validated_models"
     morb = val_dir / "MorbLM_v0.3c_sft.pt"
 
     # Discover immutable GuppyLM reference checkpoint

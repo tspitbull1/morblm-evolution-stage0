@@ -287,8 +287,8 @@ def fit_psr_operators(h0_tr: torch.Tensor, h3_tr: torch.Tensor, k_dim: int = 24,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Stage 28C (PSR-01): Intra-Model PSR-A & Cross-Model PSR-B")
-    parser.add_argument("--guppy-ckpt", default="/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    parser.add_argument("--morblm-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt")
+    parser.add_argument("--guppy-ckpt", default=str(Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"))
+    parser.add_argument("--morblm-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt"))
     parser.add_argument("--out", default="reports/geo/Stage28C_PSR01_SelfRefinement.json")
     args = parser.parse_args()
 

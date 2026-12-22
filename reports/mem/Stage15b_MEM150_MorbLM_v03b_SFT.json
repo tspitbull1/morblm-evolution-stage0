@@ -1,7 +1,7 @@
 {
   "version": "v1.15.1-v03b",
-  "source_checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.2_LASER_win.pt",
-  "output_checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3b_sft.pt",
+  "source_checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.2_LASER_win.pt",
+  "output_checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.3b_sft.pt",
   "sha256": "4d21ee7e14486cbf3d70e6605b71fb2dbe2c35178e5724f9c8b77fbc244a525a",
   "epochs": 3,
   "lr": 3e-05,

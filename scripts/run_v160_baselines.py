@@ -116,7 +116,7 @@ def eval_steering_control_baseline(rows: list[dict], ckpt_path: Path, alpha: flo
 def main() -> None:
     parser = argparse.ArgumentParser(description="v1.16.0 Control Baselines (Graphiti-style & Steering control)")
     parser.add_argument("--corpus-dir", default="data/mem_corpus_v1_14_0")
-    parser.add_argument("--ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.2_LASER_win.pt")
+    parser.add_argument("--ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.2_LASER_win.pt"))
     parser.add_argument("--out", default="reports/mem/Stage16_MEM160_Baselines.json")
     args = parser.parse_args()
 

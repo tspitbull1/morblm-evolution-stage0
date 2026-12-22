@@ -1,7 +1,7 @@
 {
   "version": "v1.17.0",
   "frozen_geo_stack_untouched": true,
-  "checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3_sft.pt",
+  "checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.3_sft.pt",
   "validation": {
     "evaluated_examples": 60,
     "GEO-09A_next_token_kl": {

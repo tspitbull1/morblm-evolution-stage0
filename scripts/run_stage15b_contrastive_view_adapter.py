@@ -77,8 +77,8 @@ def main() -> None:
     blind_seeds = [202612, 202677, 202699]
     layer_idx = 5
 
-    guppy, cfg, tok, *_ = load_guppy("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    morb, _, _, *_ = load_guppy("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
+    guppy, cfg, tok, *_ = load_guppy(str(Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"))
+    morb, _, _, *_ = load_guppy(str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"))
     for m in (guppy, morb):
         for p in m.parameters():
             p.requires_grad_(False)

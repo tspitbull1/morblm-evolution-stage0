@@ -1,8 +1,8 @@
 {
   "repo_version": "v1.29.2",
   "experiment": "Stage 12 — GOR-05 INT8 Organ Quantization",
-  "donor": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
-  "organ": "/home/bromidze/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt",
+  "donor": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+  "organ": "~/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt",
   "layer": 5,
   "fp32_kb": 162.38,
   "int8_kb": 40.89,

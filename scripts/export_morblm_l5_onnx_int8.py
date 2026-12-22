@@ -54,8 +54,8 @@ def main() -> None:
     from onnxruntime.quantization import QuantType, quantize_dynamic
 
     t0 = time.time()
-    morb_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
-    out_dir = Path("/home/bromidze/CGE_DATA/validated_models")
+    morb_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
+    out_dir = Path.home() / "CGE_DATA/validated_models"
     fp32_onnx = out_dir / "MorbLM_v0.4b_L5_fp32.onnx"
     int8_onnx = out_dir / "MorbLM_v0.4b_L5_int8.onnx"
 

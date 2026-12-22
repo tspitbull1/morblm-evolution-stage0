@@ -623,8 +623,8 @@ def aggregate_seeds_dict(per_seed: list[dict]) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Stage 26: ASG-05 + GEO-11 (HYP-GEO-UNIVERSAL-001)")
-    parser.add_argument("--guppy-ckpt", default="/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    parser.add_argument("--morblm-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt")
+    parser.add_argument("--guppy-ckpt", default=str(Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"))
+    parser.add_argument("--morblm-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt"))
     parser.add_argument("--n-steer", type=int, default=24)
     parser.add_argument("--k-dim", type=int, default=24)
     parser.add_argument("--out", default="reports/asg/Stage26_ASG05_GEO11_UniversalInvariants.json")

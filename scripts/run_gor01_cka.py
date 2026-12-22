@@ -45,8 +45,8 @@ def collect_acts(model, prompts: list[list[int]], n_layers: int) -> list[torch.T
 
 def main() -> None:
     t0 = time.time()
-    donor_p = Path("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    target_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
+    donor_p = Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"
+    target_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
     val_p = Path("datasets/stage5_reasoning_v1/validation.jsonl")
 
     donor, cfg, tok, *_ = load_guppy(str(donor_p))

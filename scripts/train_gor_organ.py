@@ -154,8 +154,8 @@ def evaluate(mdl, rows: list[dict], tok, cfg, device: torch.device, max_examples
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--donor", type=Path, default=Path("/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"))
-    ap.add_argument("--target", type=Path, default=Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"))
+    ap.add_argument("--donor", type=Path, default=Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
+    ap.add_argument("--target", type=Path, default=Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
     ap.add_argument("--corpus-dir", type=Path, default=Path("datasets/stage2_v1"))
     ap.add_argument("--layer", type=int, default=4)
     ap.add_argument("--rank", type=int, default=48)
@@ -165,7 +165,7 @@ def main() -> None:
     ap.add_argument("--max-train", type=int, default=600)
     ap.add_argument("--max-eval", type=int, default=80)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--out-organ", type=Path, default=Path("/home/bromidze/CGE_DATA/validated_models/GOR02_organ_L4_r48.pt"))
+    ap.add_argument("--out-organ", type=Path, default=Path.home() / "CGE_DATA/validated_models/GOR02_organ_L4_r48.pt")
     ap.add_argument("--out-report", type=Path, default=Path("reports/stage12_gor02_03_passport.json"))
     args = ap.parse_args()
 

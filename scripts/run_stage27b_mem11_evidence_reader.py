@@ -311,8 +311,8 @@ def eval_verbalizer_faithfulness(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Stage 27B: MEM-11 Evidence-Conditioned Reader")
-    parser.add_argument("--guppy-ckpt", default="/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    parser.add_argument("--morblm-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt")
+    parser.add_argument("--guppy-ckpt", default=str(Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"))
+    parser.add_argument("--morblm-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt"))
     parser.add_argument("--out", default="reports/mem/Stage27B_MEM11_EvidenceConditionedReader.json")
     args = parser.parse_args()
 

@@ -1,6 +1,6 @@
 # MorbLM Evolution Lab
 
-Локальна дослідницька система для аудиту, навчання, геометричної та архітектурної модернізації мовної моделі **MorbLM** на ноутбуці **Fasolka** (Ubuntu Linux, Intel Core 5 1200, 32 GB RAM, 1 TB SSD, CPU-first FP32).
+Локальна дослідницька система для аудиту, навчання, геометричної та архітектурної модернізації мовної моделі **MorbLM** у локальному CPU-середовищі (Ubuntu Linux, Intel Core 5 120U, 32 GB RAM, 1 TB SSD, CPU-first FP32).
 
 > **Версіонування:** `CGE Studio` (дослідницька інфраструктура, `v1.29.2`) і `MorbLM` (ваги моделі, `v0.2`–`v0.4b+`) версіонуються **незалежно**.
 > **Науковий принцип:** `GuppyLM_baseline.pt` зберігається як незмінний контроль; усі експерименти проходять через `Train / Validation / Blind`.
@@ -68,29 +68,25 @@
 | **Stage 14.4** Autonomous Organ Compiler | ✅ PASS | End-to-end цикл для 2 функцій (`SHA-256=True`, causal `11.7×`): `mem10_abstain` (`91.67%` MorbLM), `reasoning_vs_facts` (`99.17%` MorbLM) | [`reports/stage14_4_organ_compiler.json`](reports/stage14_4_organ_compiler.json) |
 | **Stage 15b** Contrastive View Adapter | ✅ PASS | 1-шаровий JEPA-inspired contrastive adapter (`24.6K`p, `0%` base, синтетичні шаблони) вилікував колапс: `GuppyLM +1.3209`, `MorbLM +1.5727` | [`reports/stage15b_contrastive_view_adapter.json`](reports/stage15b_contrastive_view_adapter.json), [`reports/stage14_15_synthesis.md`](reports/stage14_15_synthesis.md) |
 
+## Stage 16–18 — Modular Runtime, Adversarial Generalization & Shared Latent Spaces
+| Етап | Статус | Ключовий результат (CPU-only) | Артефакти |
+|---|---|---|---|
 | **Stage 16.1** Runtime Integrity | ✅ PASS | Реальний generative fallback, суворий роутер, портативні шляхи, `SHA-256` manifest (`+694.4 KB`, `+2.02%`) | [`morblm_unified_cli.py`](morblm_unified_cli.py) |
 | **Stage 16.2** Paired Benchmark | ✅ PASS | Однакові запити (`N=20`): арифметика `0.093 ms` (**588.6×**, `100%` vs `0%`), `MEM-10` `0.750 ms` (**130.2×**, `100%` vs `0%`) | [`reports/morblm_v1_performance_benchmark.json`](reports/morblm_v1_performance_benchmark.json) |
-
 | **Stage 16.3** Multifunction Transfer | ✅ PASS | 3 функції (`Guppy→Morb→Qwen`): `abstain` (95.0% / 84.2%), `reasoning` (98.9% / 98.9%), `negation` (100.0% / 96.7%) | [`reports/stage16_3_multifunction_transfer.json`](reports/stage16_3_multifunction_transfer.json) |
 | **Stage 16.4** Compositional Reasoning | ✅ PASS | Ланцюжок 3 органів: **`94.44%`** vs `33.33%` `iWSP-only` | [`reports/stage16_4_compositional_reasoning.json`](reports/stage16_4_compositional_reasoning.json) |
 | **Stage 16.5** Adversarial Semantics | ❌ FAIL (Overfit) | Out-of-template стрес-тест (`45.83%`): адаптер Stage 15b перенавчився на шаблон `"НЕ"` (`subject_swap / number_change / causal = 0%`) | [`reports/stage16_5_adversarial_semantics.json`](reports/stage16_5_adversarial_semantics.json) |
 | **Stage 16.6** Organ-to-Organ Protocol | ✅ PASS | 32-байтне латентне повідомлення (1 прохід `L5`): **`95.56%`**, `9.099 ms` (**1.55×** vs 2-pass) | [`reports/stage16_6_organ_communication.json`](reports/stage16_6_organ_communication.json) |
-
 | **Stage 16.5b** Adversarial Fix | ⚠️ PARTIAL | Pair-adapter (`23153`p, zero-leakage, `0%` base): `45.83%` → **`79.17%`** (`+33.34 п.п.`) | [`reports/stage16_5b_adversarial_fix.json`](reports/stage16_5b_adversarial_fix.json), [`reports/stage16_final_synthesis.md`](reports/stage16_final_synthesis.md) |
-
 | **Stage 17.2** Benchmark v2 | ✅ PASS | `1056` запитів (3 seeds): `arith OOD p99=0.0234 ms` (`100%`), `MEM-10 p99=0.3727 ms` (`100.0%`), RAM `324.5 MB`, cold `121.8 ms` | [`reports/stage17_2_benchmark_v2.json`](reports/stage17_2_benchmark_v2.json) |
 | **Stage 17.5** Open-Ended Audit | ✅ PASS | `20` діалогових запитів: `false_iwsp_routing = 0.0`, fallback determinism `100%` (`0%` регресії) | [`reports/stage17_5_open_ended_audit.json`](reports/stage17_5_open_ended_audit.json) |
 | **Stage 17.6** Protocol Ablation | ⚠️ +12.22 п.п. | `16B=82.78%` → **`32B=94.44%`** → `64B=95.00%` → `128B=95.00%` vs `Random 32B=82.22%` | [`reports/stage17_6_protocol_ablation.json`](reports/stage17_6_protocol_ablation.json) |
-
 | **Stage 17.3** Semantic Generalization | ✅ PASS | Гібрид `IWS-01 + AdversarialPairAdapter`: **`87.50%`** (`+8.33 п.п.` vs Stage 16.5b) | [`reports/stage17_3_semantic_generalization.json`](reports/stage17_3_semantic_generalization.json) |
 | **Stage 17.4** Error Propagation | ✅ PASS | Ін'єкція 3 типів збоїв (`N=100`): `error_propagation_rate = 0.0`, `valid_chain = 100%` | [`reports/stage17_4_compositional_error_propagation.json`](reports/stage17_4_compositional_error_propagation.json), [`reports/stage17_final_synthesis.md`](reports/stage17_final_synthesis.md) |
-
 | **Stage 17.9** Open-Ended Regression | ✅ PASS | `300` запитів (240 UA/EN/Mixed + 60 structured): `FP=0.0`, `FN=0.0`, `paired raw vs runtime = 100%` | [`reports/stage17_9_open_ended_regression.json`](reports/stage17_9_open_ended_regression.json) |
 | **Stage 18.1** Shared 32B Latent Space | ⚠️ PARTIAL | Заморожений 32B encoder (`abstain`+`reasoning`) → zero-shot новий орган `negation_detect`: `Guppy=75.0%`, **`MorbLM zero-shot=50.0%`** vs `Random=42.5%` | [`reports/stage18_1_shared_latent_space.json`](reports/stage18_1_shared_latent_space.json) |
-
 | **Stage 18.2** Recon & Procrustes Space | ⚠️ PARTIAL | `64d/128d` AE + `Procrustes` на 72 прикладах: `Guppy=100%`, `MorbLM zero-shot=50%` (рангове обмеження 72×384) | [`reports/stage18_2_reconstruction_shared_space.json`](reports/stage18_2_reconstruction_shared_space.json) |
 | **Stage 18.3** Whisper ASR Robustness | ✅ PASS | `16` ASR-сценаріїв: **`100.0%`** (`numeric=100%`, `semantic=100%`, `no_hijack=100%`) | [`reports/stage18_3_asr_whisper_robustness.json`](reports/stage18_3_asr_whisper_robustness.json) |
-
 | **Stage 18.2b** Qwen+Morb PCA-32 Procrustes | ⚠️ PARTIAL | `180` стверджувальних якорів → `negation_detect`: `Guppy=100%`, `MorbLM=50%`, `Qwen2.5-0.5B=50%` (доведено Support Coverage Requirement) | [`reports/stage18_2b_qwen_procrustes.json`](reports/stage18_2b_qwen_procrustes.json) |
 
 ## Стандарт Training Passport (v2)

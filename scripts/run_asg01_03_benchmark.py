@@ -417,7 +417,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="ASG-01..03 Arithmetic-Spectral Geometry Benchmark")
     parser.add_argument("--corpus-dir", default="data/mem_corpus_v1_14_0")
     parser.add_argument("--qwen-model", default="Qwen/Qwen2.5-0.5B-Instruct")
-    parser.add_argument("--morblm-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt")
+    parser.add_argument("--morblm-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt"))
     parser.add_argument("--max-train", type=int, default=200)
     parser.add_argument("--max-eval", type=int, default=80)
     parser.add_argument("--out", default="reports/asg/Stage21_ASG01_03_Benchmark.json")

@@ -2,9 +2,9 @@
   "repo_version": "v1.29.2",
   "experiment": "Stage 12 — GOR-04 Socket-only Control (Passport v2)",
   "training_passport_v2": {
-    "target_ckpt": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
+    "target_ckpt": "~/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
     "target_sha256": "1b8b77b965bd68381094b5f5d7d361b3bdb316178d46eba61e100ffa07c488ce",
-    "organ_ckpt": "/home/bromidze/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt",
+    "organ_ckpt": "~/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt",
     "organ_sha256": "d7d2ef087ed04ef1f59eae61c85f834fd6daf7d41ce216babac4acd6b20bf243",
     "layer": 5,
     "base_weights_modified_pct": 0.0,

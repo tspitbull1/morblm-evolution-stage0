@@ -10,7 +10,7 @@ from scripts.run_mem10_blind_benchmark import (
     score_predictions,
 )
 
-CKPT = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4c_sft.pt")
+CKPT = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4c_sft.pt"
 OUT = Path("reports/stage4c_mem10_blind.json")
 
 suite = build_blind_suite(n_per_cat=90, seed=202612)

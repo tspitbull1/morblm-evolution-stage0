@@ -565,7 +565,7 @@ def probe_model_depth(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="ASG-03b & ASG-04 Symmetric Fact-Swap JET")
-    parser.add_argument("--morblm-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt")
+    parser.add_argument("--morblm-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt"))
     parser.add_argument("--rank", type=int, default=24)
     parser.add_argument("--out", default="reports/asg/Stage22_ASG04_RelationalJet.json")
     args = parser.parse_args()

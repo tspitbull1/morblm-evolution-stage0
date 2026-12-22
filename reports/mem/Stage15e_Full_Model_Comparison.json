@@ -1,6 +1,6 @@
 {
   "GuppyLM_baseline": {
-    "checkpoint": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+    "checkpoint": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
     "validation": {
       "strict_exact": 0.0,
       "value_exact": 0.0,
@@ -19,7 +19,7 @@
     }
   },
   "MorbLM_v0.2_LASER": {
-    "checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.2_LASER_win.pt",
+    "checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.2_LASER_win.pt",
     "validation": {
       "strict_exact": 0.0,
       "value_exact": 0.0,
@@ -38,7 +38,7 @@
     }
   },
   "MorbLM_v0.3_sft": {
-    "checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3_sft.pt",
+    "checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.3_sft.pt",
     "validation": {
       "strict_exact": 0.0,
       "value_exact": 0.0,
@@ -57,7 +57,7 @@
     }
   },
   "MorbLM_v0.3b_sft": {
-    "checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3b_sft.pt",
+    "checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.3b_sft.pt",
     "validation": {
       "strict_exact": 0.15,
       "value_exact": 0.25,
@@ -76,7 +76,7 @@
     }
   },
   "MorbLM_v0.3c_sft": {
-    "checkpoint": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt",
+    "checkpoint": "~/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt",
     "validation": {
       "strict_exact": 0.0,
       "value_exact": 0.0,

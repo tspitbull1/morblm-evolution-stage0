@@ -328,8 +328,8 @@ def eval_generation_integrity(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Stage 28A (GEO-11c) Angular Specificity & PC1 A/B Audit")
-    parser.add_argument("--guppy-ckpt", default="/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    parser.add_argument("--morblm-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt")
+    parser.add_argument("--guppy-ckpt", default=str(Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"))
+    parser.add_argument("--morblm-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt"))
     parser.add_argument("--out", default="reports/geo/Stage28A_GEO11c_Specificity.json")
     args = parser.parse_args()
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-MorbLM Unified CLI (MorbLM_v0.4b_sft + Programmed iWSP Organs: IWS-01/02/03/08)
+Legacy Stage 13 MorbLM Unified CLI (MorbLM_v0.4b_sft + iWSP Organs: IWS-01/02/03/08).
+Note: The canonical Runtime v1.0 CLI is the root morblm_unified_cli.py.
 Usage:
   python3 scripts/morblm_unified_cli.py --demo
   python3 scripts/morblm_unified_cli.py --prompt "Обчисли: 245 + 178."
@@ -82,7 +83,7 @@ class MorbLMUnified:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="MorbLM Unified CLI (Base + iWSP Organs)")
-    ap.add_argument("--ckpt", type=Path, default=Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"))
+    ap.add_argument("--ckpt", type=Path, default=Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
     ap.add_argument("--prompt", type=str, default=None)
     ap.add_argument("--demo", action="store_true")
     args = ap.parse_args()

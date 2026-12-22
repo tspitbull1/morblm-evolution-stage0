@@ -156,7 +156,7 @@ def run_geo09_on_split(rows: list[dict], mdl, tok, max_seq_len: int, d_model: in
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="v1.17.0 GEO-09A..D suite with matched-KL controls")
-    parser.add_argument("--ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3_sft.pt")
+    parser.add_argument("--ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3_sft.pt"))
     parser.add_argument("--corpus-dir", default="data/mem_corpus_v1_14_0")
     parser.add_argument("--limit", type=int, default=60)
     parser.add_argument("--out", default="reports/mem/Stage17_MEM170_GEO09_Suite.json")

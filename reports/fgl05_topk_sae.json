@@ -1,7 +1,7 @@
 {
   "repo_version": "v1.29.2",
   "experiment": "Feature Geometry Lab — FGL-05 TopK SAE + Dead-Feature Resampling (GuppyLM L5)",
-  "model": "/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
+  "model": "~/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt",
   "layer": 5,
   "d_model": 384,
   "d_sae": 1536,
@@ -25,6 +25,6 @@
     "fgl05_topk_l0": 31.97,
     "fgl05_topk_dead_pct": 85.03
   },
-  "sae_checkpoint": "/home/bromidze/CGE_DATA/validated_models/FGL05_topk_sae_guppy_L5_k32.pt",
+  "sae_checkpoint": "~/CGE_DATA/validated_models/FGL05_topk_sae_guppy_L5_k32.pt",
   "wall_sec": 10.1
 }

@@ -112,8 +112,8 @@ def eval_loss_and_exact(mdl, rows: list[dict], tok, cfg, device: torch.device, m
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="v1.15.1 SFT fix for MorbLM v0.3b")
-    parser.add_argument("--src-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.2_LASER_win.pt")
-    parser.add_argument("--dst-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3b_sft.pt")
+    parser.add_argument("--src-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.2_LASER_win.pt"))
+    parser.add_argument("--dst-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3b_sft.pt"))
     parser.add_argument("--corpus-dir", default="data/mem_corpus_v1_14_0")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch-size", type=int, default=4)

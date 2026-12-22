@@ -408,8 +408,8 @@ def summarize_bidir_seeds(per_seed: list[dict]) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Stage 27A: GEO-11b Bidirectional Causal Transfer")
-    parser.add_argument("--guppy-ckpt", default="/home/bromidze/CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt")
-    parser.add_argument("--morblm-ckpt", default="/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt")
+    parser.add_argument("--guppy-ckpt", default=str(Path.home() / "CGE_DATA/models/GuppyLM/GuppyLM_baseline.pt"))
+    parser.add_argument("--morblm-ckpt", default=str(Path.home() / "CGE_DATA/validated_models/MorbLM_v0.3c_sft.pt"))
     parser.add_argument("--out", default="reports/geo/Stage27A_GEO11b_BidirectionalTransfer.json")
     args = parser.parse_args()
 

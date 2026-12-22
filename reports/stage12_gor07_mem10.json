@@ -1,8 +1,8 @@
 {
   "repo_version": "v1.29.2",
   "experiment": "Stage 12 — GOR-07 Blind Generalization on MEM-10 (N=360)",
-  "target": "/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
-  "organ": "/home/bromidze/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt",
+  "target": "~/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt",
+  "organ": "~/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt",
   "layer": 5,
   "socket_trainable_params": 36865,
   "base_weights_modified_pct": 0.0,

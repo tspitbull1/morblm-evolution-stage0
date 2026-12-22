@@ -102,8 +102,8 @@ def train_socket_only(target, organ: GeometricOrgan, layer: int, train_rows: lis
 def main() -> None:
     t0 = time.time()
     device = torch.device("cpu")
-    target_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
-    organ_p = Path("/home/bromidze/CGE_DATA/validated_models/GOR02_binary_L5_r48.pt")
+    target_p = Path.home() / "CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt"
+    organ_p = Path.home() / "CGE_DATA/validated_models/GOR02_binary_L5_r48.pt"
     corpus_dir = Path("datasets/stage12_binary_v1")
 
     target, cfg, tok, *_ = load_guppy(str(target_p))
