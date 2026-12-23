@@ -20,7 +20,13 @@ import torch
 
 
 def _ensure_cge_path(cge_studio_dir: str | Path | None = None) -> Path:
-    root = Path(cge_studio_dir or os.environ.get("CGE_STUDIO_DIR", str(Path.home() / "CGE-Studio"))).expanduser().resolve()
+    if cge_studio_dir:
+        root = Path(cge_studio_dir).expanduser().resolve()
+    elif os.environ.get("CGE_STUDIO_DIR"):
+        root = Path(os.environ["CGE_STUDIO_DIR"]).expanduser().resolve()
+    else:
+        repo_root = Path(__file__).resolve().parent.parent
+        root = repo_root if (repo_root / "morblm_unified_cli.py").exists() else (Path.home() / "CGE-Studio").resolve()
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
     return root
@@ -37,25 +43,39 @@ class MorbLMCompanionAdapter:
         escalate_open_ended: bool = True,
         lazy_backbone: bool = True,
         abstain_threshold: float = 0.75,
+        verify_integrity: bool = True,
+        enable_zsu_statutes: bool = True,
     ):
         self.cge_root = _ensure_cge_path(cge_studio_dir)
         self.escalate_open_ended = escalate_open_ended
         self.abstain_threshold = abstain_threshold
+        self.enable_zsu_statutes = enable_zsu_statutes
         self._lock = threading.Lock()
         self._adv_adapter = None
         self._adv_checked = False
+        self._zsu_kb = None
 
         from morblm_unified_cli import MorbLMv1Runtime
+        from scripts.run_iws08_mem10_hybrid import iws01_equal
 
-        self.rt = MorbLMv1Runtime(lazy_backbone=lazy_backbone, verify_integrity=True)
+        self._iws01_equal = iws01_equal
+        self.rt = MorbLMv1Runtime(lazy_backbone=lazy_backbone, verify_integrity=verify_integrity)
+
+    def _get_zsu_kb(self):
+        if self._zsu_kb is None:
+            from morblm.zsu_statutes import ZSUStatutesKB
+            self._zsu_kb = ZSUStatutesKB()
+        return self._zsu_kb
 
     def _get_adv_adapter(self):
         if not self._adv_checked:
             self._adv_checked = True
-            data_dir = Path(os.environ.get("CGE_DATA_DIR", str(Path.home() / "CGE_DATA")))
-            adv_p = data_dir / "validated_models/MorbLM_stage17_3_adv_adapter.pt"
+            adv_p = self.rt.adv_adapter_path
             if adv_p.exists():
                 try:
+                    # Verify Ed25519-signed external manifest SHA-256 BEFORE torch.load deserialization
+                    if self.rt.verify_integrity:
+                        self.rt.verify_artifact_sha256("stage17_3_adv_adapter", adv_p)
                     from scripts.run_stage16_5b_adversarial_fix import AdversarialPairAdapter
                     ckpt = torch.load(str(adv_p), map_location="cpu", weights_only=False)
                     model = AdversarialPairAdapter(d_in=ckpt.get("d_in", 384), d_hid=ckpt.get("d_hid", 48))
@@ -72,15 +92,12 @@ class MorbLMCompanionAdapter:
         return re.sub(r"(\d)[,;.:!?]+(?=\s|$)", r"\1", (text or "").strip())
 
     def _iws01_numeric_consistent(self, text_a: str, text_b: str) -> tuple[bool, tuple[float, float] | None]:
-        """Fast <0.2 ms numeric consistency check via 9-param IWS-01 equality organ (float-scaled)."""
+        """Fast <0.2 ms numeric consistency check via 9-param IWS-01 equality organ (adaptive float scaling)."""
         nums_a = self._NUM_RE.findall(self._normalize_asr_text(text_a))
         nums_b = self._NUM_RE.findall(self._normalize_asr_text(text_b))
         if len(nums_a) == 1 and len(nums_b) == 1:
             va, vb = float(nums_a[0]), float(nums_b[0])
-            scale = 1000.0 if (not va.is_integer() or not vb.is_integer()) else 1.0
-            with torch.no_grad():
-                eq_logit = self.rt.eq_net(torch.tensor([[va * scale, vb * scale]], dtype=torch.float32)).item()
-            return (eq_logit > 0.0), (va, vb)
+            return self._iws01_equal(self.rt.eq_net, va, vb), (va, vb)
         return True, None
 
     def check_fact_conflict(self, fact_a: str, fact_b: str) -> dict[str, Any]:
@@ -103,7 +120,7 @@ class MorbLMCompanionAdapter:
         if adv is not None:
             ha = self.rt._extract_l5(fact_a)
             hb = self.rt._extract_l5(fact_b)
-            with torch.no_grad():
+            with torch.inference_mode():
                 prob = float(torch.sigmoid(adv(ha, hb)).item())
             return {
                 "consistent": prob >= 0.5,
@@ -137,12 +154,20 @@ class MorbLMCompanionAdapter:
             # 1. Fast iWSP paths (0% backbone overhead, <1 ms)
             if self.rt.is_valid_mem10_schema(q):
                 res = self.rt.route_and_answer(q, with_abstain_audit=False)
-                emo = "confused" if res["answer"] == "ABSTAIN" else "happy"
+                emo = "confused" if str(res.get("answer", "")).upper().startswith("ABSTAIN") else "happy"
                 return self._pack(True, res["route"], res["answer"], emo, t0, meta=res)
 
             if self.rt._STRICT_ARITH_RE.match(q) or self.rt._STRICT_CMP_RE.match(q):
                 res = self.rt.route_and_answer(q, with_abstain_audit=False)
                 return self._pack(True, res["route"], res["answer"], "happy", t0, meta=res)
+
+            # 1b. Fast Tier-0 ZSU Statutes KB (<5 ms, 0% hallucination)
+            if self.enable_zsu_statutes and not memory_fact:
+                from morblm.runtime_v2 import MorbLMv2Runtime
+                if MorbLMv2Runtime.is_zsu_statute_query(q):
+                    zsu = self._get_zsu_kb().answer(q)
+                    emo = "confused" if not zsu.get("found") else "happy"
+                    return self._pack(True, "zsu_statutes_kb", zsu["answer"], emo, t0, meta=zsu)
 
             # 2. Stage 17.3 Hybrid conflict check against a pinned memory fact
             if memory_fact:
@@ -175,7 +200,12 @@ class MorbLMCompanionAdapter:
                 return self._pack(False, "escalate_to_llm", None, "thinking", t0, meta=meta)
 
             # 4. Offline micro-mode fallback
-            res = self.rt.route_and_answer(q, with_abstain_audit=True, max_new_tokens=24)
+            res = self.rt.route_and_answer(
+                q,
+                with_abstain_audit=True,
+                max_new_tokens=24,
+                abstain_threshold=self.abstain_threshold,
+            )
             emo = "confused" if res["route"] == "stage14_4_abstain_gate" else "neutral"
             return self._pack(True, res["route"], res["answer"], emo, t0, meta=res)
 

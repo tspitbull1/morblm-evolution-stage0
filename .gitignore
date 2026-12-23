@@ -19,7 +19,11 @@ __pycache__/
 
 CGE_DATA/
 data/
-models/
+models/*
+!models/guppy/
+!models/guppy/*.py
+!models/morb/
+!models/morb/*.py
 checkpoints/
 cache/
 

@@ -1,5 +1,11 @@
+import sys
+from pathlib import Path
 import pytest
 """Smoke tests for Stage 13 iWSP organs (IWS-01/02/03/07/08) and MorbLMUnified routing."""
+
+_ROOT = str(Path(__file__).resolve().parent.parent)
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 
 import torch
 from scripts.run_iws01_pilot import build_iwsp_net
@@ -192,3 +198,150 @@ def test_morblm_v1_missing_manifest_fails_closed(tmp_path, monkeypatch):
 
     with pytest.raises(FileNotFoundError):
         rt._verify_external_manifest()
+
+
+def test_morblm_v1_mem10_temporal_transition_full_blind_suite():
+    from morblm_unified_cli import MorbLMv1Runtime
+    from scripts.run_mem10_blind_benchmark import build_blind_suite, score_predictions
+
+    rt = MorbLMv1Runtime(lazy_backbone=True, verify_integrity=False)
+    suite = build_blind_suite(n_per_cat=30, seed=202612)
+    preds = []
+    for item in suite:
+        assert rt.is_valid_mem10_schema(item["user_msg"]), f"Schema rejected {item['category']}: {item['user_msg']}"
+        res = rt.route_and_answer(item["user_msg"])
+        assert res["route"] == "iws08_mem10"
+        preds.append(res["answer"])
+    metrics = score_predictions(suite, preds)
+    assert metrics["strict_exact"] == 1.0
+    assert metrics["false_accepts"] == 0
+
+
+def test_iws08_subhour_timeless_and_nonnumeric_mem10():
+    from morblm_unified_cli import MorbLMv1Runtime
+
+    rt = MorbLMv1Runtime(lazy_backbone=True, verify_integrity=False)
+
+    # Sub-hour transition (must not collide under hourly rounding)
+    subhour = (
+        "Факти: NodeA.ttl = 10 о 2027-01-05T10:00:00; "
+        "NodeA.ttl змінився з 10 на 20 о 2027-01-05T10:20:00.\n"
+        "Питання: Яке актуальне значення NodeA.ttl?"
+    )
+    assert rt.route_and_answer(subhour)["answer"] == "20"
+
+    # Timeless bulleted format accepted by schema
+    timeless = "Факти:\n- A.x = 10\nПитання: Яке A.x?"
+    assert rt.route_and_answer(timeless)["answer"] == "10"
+
+    # Timeless conflict detection
+    timeless_conflict = "Факти:\n- A.x = 10\n- A.x = 20\nПитання: Яке A.x?"
+    assert rt.route_and_answer(timeless_conflict)["answer"] == "ABSTAIN: CONTESTED_CONFLICT"
+
+    # Non-numeric & trailing dot & negative values
+    nonnum = "Факти: Core.ttl = -12.5; Core.mode = fast.\nПитання: Яке Core.mode?"
+    assert rt.route_and_answer(nonnum)["answer"] == "fast"
+    neg_q = "Факти: Core.ttl = -12.5; Core.mode = fast.\nПитання: Яке Core.ttl?"
+    assert rt.route_and_answer(neg_q)["answer"] == "-12.5"
+
+
+def test_morblm_v1_negative_float_and_large_int_iwsp():
+    from morblm_unified_cli import MorbLMv1Runtime
+
+    rt = MorbLMv1Runtime(lazy_backbone=True, verify_integrity=False)
+
+    assert rt.route_and_answer("max(-10, -3)")["answer"] == "max=-3.0, delta=7.0, equal=False"
+    assert rt.route_and_answer("max(-5, -10)")["answer"] == "max=-5.0, delta=-5.0, equal=False"
+    assert rt.route_and_answer("max(-5, 3)")["answer"] == "max=3.0, delta=8.0, equal=False"
+    assert rt.route_and_answer("max(0.1, 0.4)")["answer"] == "max=0.4, delta=0.3, equal=False"
+    assert rt.route_and_answer("порівняй(0.0001, 0.0002)")["answer"] == "max=0.0002, delta=0.0001, equal=False"
+    assert rt.route_and_answer("порівняй(0.5, 0.5)")["answer"] == "max=0.5, delta=0.0, equal=True"
+    assert rt.route_and_answer("9999999 + 9999998")["answer"] == "19999997"
+    assert rt.route_and_answer("0.1 + 0.2")["answer"] == "0.3"
+
+
+def test_morblm_companion_adapter_abstain_emotion_and_small_float_conflict():
+    from integrations.morblm_companion_adapter import MorbLMCompanionAdapter
+
+    ad = MorbLMCompanionAdapter(escalate_open_ended=True, lazy_backbone=True, verify_integrity=False)
+
+    # MEM-10 ABSTAIN should produce 'confused' emotion, not 'happy'
+    abstain_q = "Факти: Node.a = 10 о 2027-01-01T10:00:00.\nПитання: Яке актуальне значення Node.b?"
+    res = ad.handle_message(abstain_q)
+    assert res["handled"] is True
+    assert res["answer"] == "ABSTAIN: INSUFFICIENT_EVIDENCE"
+    assert res["emotion"] == "confused"
+
+    # Small decimal numeric conflict must be caught by IWS-01
+    res_f = ad.handle_message("Значення drift_tol дорівнює 0.0002.", memory_fact="Факт: drift_tol = 0.0001.")
+    assert res_f["handled"] is True
+    assert res_f["route"] == "stage17_3_iws01_numeric"
+    assert res_f["emotion"] == "alert"
+
+
+def test_morblm_v1_verify_integrity_only_checks_ed25519_manifest(tmp_path, monkeypatch):
+    import json
+    import morblm_unified_cli as cli
+    from morblm_unified_cli import MorbLMv1Runtime
+
+    real_root = cli.ROOT
+    manifest_src = real_root / "artifacts_manifest.json"
+    sig_src = real_root / "artifacts_manifest.json.sig"
+    pub_src = real_root / "artifacts_manifest.pub"
+    if not (manifest_src.exists() and sig_src.exists() and pub_src.exists()):
+        pytest.skip("Ed25519 manifest files not present in repo root")
+
+    fake_root = tmp_path / "repo"
+    fake_root.mkdir()
+    data = json.loads(manifest_src.read_text(encoding="utf-8"))
+    data["repo_version"] = "v9.9.9-tampered"
+    (fake_root / "artifacts_manifest.json").write_text(json.dumps(data), encoding="utf-8")
+    (fake_root / "artifacts_manifest.json.sig").write_text(sig_src.read_text(encoding="utf-8"), encoding="utf-8")
+    (fake_root / "artifacts_manifest.pub").write_text(pub_src.read_text(encoding="utf-8"), encoding="utf-8")
+
+    monkeypatch.setattr(cli, "ROOT", fake_root)
+    rt = MorbLMv1Runtime(lazy_backbone=True, verify_integrity=True)
+    res = rt.verify_integrity_only()
+    assert res["ok"] is False
+    assert res["manifest_verified_ed25519"] is False
+
+
+def test_guppylm_builtin_architecture_and_kv_cache_equivalence():
+    from models.guppy.model import GuppyConfig, GuppyLM
+
+    torch.manual_seed(42)
+    cfg = GuppyConfig()
+    model = GuppyLM(cfg).eval()
+
+    sd = model.state_dict()
+    assert len(sd) == 77
+    assert sum(t.numel() for t in sd.values()) == 10_348_032
+    assert sum(p.numel() for p in model.parameters()) == 8_775_168
+    assert sum(p.numel() for p in model.blocks[0].parameters()) == 1_183_872
+
+    prompt = torch.randint(0, cfg.vocab_size, (1, 24), dtype=torch.long)
+    with torch.inference_mode():
+        # Uncached greedy 12 tokens
+        x_full = prompt.clone()
+        toks_uncached = []
+        for _ in range(12):
+            lg = model(x_full)
+            nxt = int(lg[:, -1, :].argmax(dim=-1).item())
+            toks_uncached.append(nxt)
+            x_full = torch.cat([x_full, torch.tensor([[nxt]], dtype=torch.long)], dim=1)
+
+        # KV-cached greedy 12 tokens
+        past = None
+        cur = prompt.clone()
+        toks_cached = []
+        for _ in range(12):
+            lg, past = model(cur, past_key_values=past, use_cache=True)
+            nxt = int(lg[:, -1, :].argmax(dim=-1).item())
+            toks_cached.append(nxt)
+            cur = torch.tensor([[nxt]], dtype=torch.long)
+
+        # Verify exact token identity & logit equivalence at final step
+        assert toks_cached == toks_uncached
+        lg_full_last = model(x_full[:, :-1])[:, -1, :]
+        assert torch.allclose(lg[:, -1, :], lg_full_last, atol=1e-4)
+

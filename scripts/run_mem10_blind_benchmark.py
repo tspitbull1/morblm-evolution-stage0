@@ -17,7 +17,6 @@ from collections import Counter
 from pathlib import Path
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -176,6 +175,8 @@ def run_guppy_checkpoint(ckpt: Path, suite: list[dict], max_new: int = 24) -> li
 
 
 def run_qwen_model(model_name: str, suite: list[dict], batch_size: int = 16, max_new: int = 20) -> list[str]:
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
     tok = AutoTokenizer.from_pretrained(model_name)
     mdl = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.float32)
     mdl.eval()
