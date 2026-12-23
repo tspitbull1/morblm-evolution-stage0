@@ -44,19 +44,28 @@ class MorbLMCompanionAdapter:
         lazy_backbone: bool = True,
         abstain_threshold: float = 0.75,
         verify_integrity: bool = True,
+        enable_zsu_statutes: bool = True,
     ):
         self.cge_root = _ensure_cge_path(cge_studio_dir)
         self.escalate_open_ended = escalate_open_ended
         self.abstain_threshold = abstain_threshold
+        self.enable_zsu_statutes = enable_zsu_statutes
         self._lock = threading.Lock()
         self._adv_adapter = None
         self._adv_checked = False
+        self._zsu_kb = None
 
         from morblm_unified_cli import MorbLMv1Runtime
         from scripts.run_iws08_mem10_hybrid import iws01_equal
 
         self._iws01_equal = iws01_equal
         self.rt = MorbLMv1Runtime(lazy_backbone=lazy_backbone, verify_integrity=verify_integrity)
+
+    def _get_zsu_kb(self):
+        if self._zsu_kb is None:
+            from morblm.zsu_statutes import ZSUStatutesKB
+            self._zsu_kb = ZSUStatutesKB()
+        return self._zsu_kb
 
     def _get_adv_adapter(self):
         if not self._adv_checked:
@@ -151,6 +160,14 @@ class MorbLMCompanionAdapter:
             if self.rt._STRICT_ARITH_RE.match(q) or self.rt._STRICT_CMP_RE.match(q):
                 res = self.rt.route_and_answer(q, with_abstain_audit=False)
                 return self._pack(True, res["route"], res["answer"], "happy", t0, meta=res)
+
+            # 1b. Fast Tier-0 ZSU Statutes KB (<5 ms, 0% hallucination)
+            if self.enable_zsu_statutes and not memory_fact:
+                from morblm.runtime_v2 import MorbLMv2Runtime
+                if MorbLMv2Runtime.is_zsu_statute_query(q):
+                    zsu = self._get_zsu_kb().answer(q)
+                    emo = "confused" if not zsu.get("found") else "happy"
+                    return self._pack(True, "zsu_statutes_kb", zsu["answer"], emo, t0, meta=zsu)
 
             # 2. Stage 17.3 Hybrid conflict check against a pinned memory fact
             if memory_fact:

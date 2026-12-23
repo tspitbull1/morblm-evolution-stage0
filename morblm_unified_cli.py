@@ -508,27 +508,86 @@ class MorbLMv1Runtime:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=f"MorbLM Runtime v1.0 Unified CLI ({_repo_version()})")
+    parser = argparse.ArgumentParser(description=f"MorbLM Runtime v2.0 Unified CLI ({_repo_version()})")
     parser.add_argument("--model", type=str, default=None, help="Path to frozen MorbLM backbone .pt")
     parser.add_argument("--bundle", type=str, default=None, help="Path to MorbLM v1.0 bundle .pt")
     parser.add_argument("--info", action="store_true", help="Show MorbLM Runtime v1.0 passport & verify SHA-256")
-    parser.add_argument("--query", type=str, help="Run a single query through MorbLM Runtime v1.0")
+    parser.add_argument("--v2-info", action="store_true", help="Show full MorbLM Runtime v2.0 status (plugins, Tier-1 LLM, caches)")
+    parser.add_argument("--query", type=str, help="Run a single query through MorbLM Runtime")
+    parser.add_argument("--tier1-llm", action="store_true", help="Enable Tier-1 Lapa/MamayLM/Qwen grounded fusion if local server is running")
     parser.add_argument("--abstain-audit", action="store_true", help="Attach Stage 14.4 ABSTAIN probability")
     parser.add_argument("--compare-views", nargs=2, metavar=("TEXT_A", "TEXT_B"), help="Compare two texts via Stage 15b adapter")
+    # v2.0 multimodal, document, Ukrainian & ZSU Statutes commands
+    parser.add_argument("--zsu", type=str, help="Query offline ZSU Statutes KB (e.g. 'ст. 11 СВС' or situational question)")
+    parser.add_argument("--zsu-statute", type=str, default=None, help="Optional filter for --zsu (SVS|DS|SGVS|SS)")
+    parser.add_argument("--doc-read", type=str, help="Read and inspect PDF/DOCX/XLSX/MD/TXT/HTML/JSON document")
+    parser.add_argument("--doc-search", nargs=2, metavar=("PATH", "QUERY"), help="Index file/dir and run grounded evidence search")
+    parser.add_argument("--image-analyze", type=str, help="Analyze image quality, EXIF/GPS OPSEC, dominant colors & dHash")
+    parser.add_argument("--image-strip-exif", nargs=2, metavar=("SRC", "DST"), help="Strip EXIF/GPS metadata safely from image")
+    parser.add_argument("--video-analyze", type=str, help="Extract scene keyframes and build searchable video timeline")
+    parser.add_argument("--translate", nargs="+", metavar="TEXT", help="Offline glossary-protected translation (use --tgt-lang)")
+    parser.add_argument("--src-lang", type=str, default="auto", help="Source language code for --translate (default: auto)")
+    parser.add_argument("--tgt-lang", type=str, default="uk", help="Target language code for --translate (default: uk)")
+    parser.add_argument("--proofread", type=str, help="Proofread and normalize Ukrainian text")
     args = parser.parse_args()
 
-    rt = MorbLMv1Runtime(model_path=args.model, bundle_path=args.bundle, lazy_backbone=True)
     if args.info:
+        rt = MorbLMv1Runtime(model_path=args.model, bundle_path=args.bundle, lazy_backbone=True)
         print(json.dumps(rt.info(run_verify=True), indent=2, ensure_ascii=False))
         return
     if args.compare_views:
+        rt = MorbLMv1Runtime(model_path=args.model, bundle_path=args.bundle, lazy_backbone=True)
         print(json.dumps(rt.compare_views(args.compare_views[0], args.compare_views[1]), indent=2, ensure_ascii=False))
         return
+
+    from morblm.runtime_v2 import MorbLMv2Runtime
+
+    rt2 = MorbLMv2Runtime(model_path=args.model, bundle_path=args.bundle, lazy_backbone=True)
+    if args.v2_info:
+        print(json.dumps(rt2.info(run_verify=True), indent=2, ensure_ascii=False))
+        return
+    if args.zsu:
+        res = rt2.query_zsu_statutes(args.zsu, statute=args.zsu_statute, use_tier1_llm=args.tier1_llm)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return
+    if args.doc_read:
+        print(json.dumps(rt2.read_document(args.doc_read), indent=2, ensure_ascii=False))
+        return
+    if args.doc_search:
+        rt2.index_documents(args.doc_search[0])
+        print(json.dumps(rt2.search_documents(args.doc_search[1]), indent=2, ensure_ascii=False))
+        return
+    if args.image_analyze:
+        print(json.dumps(rt2.analyze_image(args.image_analyze), indent=2, ensure_ascii=False))
+        return
+    if args.image_strip_exif:
+        print(json.dumps(rt2.strip_image_exif(args.image_strip_exif[0], args.image_strip_exif[1]), indent=2, ensure_ascii=False))
+        return
+    if args.video_analyze:
+        print(json.dumps(rt2.analyze_video(args.video_analyze), indent=2, ensure_ascii=False))
+        return
+    if args.translate:
+        text = " ".join(args.translate)
+        print(json.dumps(rt2.translate(text, src_lang=args.src_lang, tgt_lang=args.tgt_lang), indent=2, ensure_ascii=False))
+        return
+    if args.proofread:
+        print(json.dumps(rt2.proofread_ukrainian(args.proofread), indent=2, ensure_ascii=False))
+        return
     if args.query:
-        print(json.dumps(rt.route_and_answer(args.query, with_abstain_audit=args.abstain_audit), indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                rt2.route_and_answer(
+                    args.query,
+                    with_abstain_audit=args.abstain_audit,
+                    use_tier1_llm=args.tier1_llm,
+                ),
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
         return
 
-    print("MorbLM Runtime v1.0 Interactive CLI (type 'exit' to quit)")
+    print("MorbLM Runtime v2.0 Interactive CLI (type 'exit' to quit)")
     while True:
         try:
             q = input("\n> ").strip()
@@ -536,7 +595,17 @@ def main() -> None:
             break
         if not q or q.lower() in ("exit", "quit"):
             break
-        print(json.dumps(rt.route_and_answer(q, with_abstain_audit=args.abstain_audit), indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                rt2.route_and_answer(
+                    q,
+                    with_abstain_audit=args.abstain_audit,
+                    use_tier1_llm=args.tier1_llm,
+                ),
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
 
 
 if __name__ == "__main__":
