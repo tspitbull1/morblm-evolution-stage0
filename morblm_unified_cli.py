@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import time
+from collections import OrderedDict
 from pathlib import Path
 import torch
 import torch.nn as nn
@@ -25,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 
 from models.guppy.loader import format_chatml, load_guppy
 from scripts.run_iws07_text_bottleneck import SPECS, reconstruct_from_spec
-from scripts.run_iws08_mem10_hybrid import solve_mem10_item
+from scripts.run_iws08_mem10_hybrid import iws01_equal, iws02_max_delta, solve_mem10_item
 from scripts.run_stage14_2_feature_to_organ import ExtractedFeatureOrgan
 
 
@@ -61,26 +62,41 @@ class MorbLMv1Runtime:
     _STRICT_CMP_RE = re.compile(
         r"^\s*(?:max|delta|порівняй)\s*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)\s*$", re.I
     )
-    _STRICT_MEM10_FACT_LINE_RE = re.compile(r"[A-Za-zА-Яа-яІіЇїЄє0-9_]+\.[A-Za-zА-Яа-яІіЇїЄє0-9_]+\s*=\s*[^\s;\n]+")
+    _KEY_RE = r"[A-Za-zА-Яа-яІіЇїЄє0-9_]+\.[A-Za-zА-Яа-яІіЇїЄє0-9_]+"
+    _STRICT_MEM10_FACT_LINE_RE = re.compile(rf"{_KEY_RE}\s*=\s*[^\s;\n]+")
+    _STRICT_MEM10_TRANSITION_RE = re.compile(
+        rf"{_KEY_RE}\s+змінився з\s+[^\s;\n]+\s+на\s+[^\s;\n]+\s+о\s+\d{{4}}-\d{{2}}-\d{{2}}T\d{{2}}:\d{{2}}:\d{{2}}"
+    )
+    _STRICT_MEM10_QUESTION_KEY_RE = re.compile(_KEY_RE)
+    _STRICT_MEM10_SPLIT_RE = re.compile(r"[;\n]+")
 
     def __init__(
         self,
         model_path: str | Path | None = None,
         bundle_path: str | Path | None = None,
         onnx_l5_path: str | Path | None = None,
+        adv_adapter_path: str | Path | None = None,
         lazy_backbone: bool = True,
         verify_integrity: bool = True,
+        l5_cache_size: int = 64,
     ):
         data_dir = _default_data_dir()
+        self.data_dir = data_dir
         self.model_path = Path(model_path) if model_path else data_dir / "validated_models/MorbLM_v0.4b_sft.pt"
         self.bundle_path = Path(bundle_path) if bundle_path else data_dir / "validated_models/MorbLM_v1_0_bundle.pt"
         self.onnx_l5_path = Path(onnx_l5_path) if onnx_l5_path else data_dir / "validated_models/MorbLM_v0.4b_L5_int8.onnx"
+        self.adv_adapter_path = (
+            Path(adv_adapter_path) if adv_adapter_path else data_dir / "validated_models/MorbLM_stage17_3_adv_adapter.pt"
+        )
         self.verify_integrity = verify_integrity
 
         # Stage 13 iWSP organs (reconstructed deterministically from text specs)
         self.eq_net = reconstruct_from_spec("iws01_equality", SPECS["iws01_equality"])
         self.arith_net = reconstruct_from_spec("iws02_max_delta", SPECS["iws02_max_delta"])
         self.addsub_net = reconstruct_from_spec("iws03_add_sub", SPECS["iws03_add_sub"])
+        self.eq_net.eval()
+        self.arith_net.eval()
+        self.addsub_net.eval()
 
         self._backbone_loaded = False
         self.model = None
@@ -94,6 +110,9 @@ class MorbLMv1Runtime:
         self.bundle_verified = False
         self.backbone_verified = False
         self.onnx_verified = False
+        self.manifest_verified = False
+        self._l5_cache_size = max(0, int(l5_cache_size))
+        self._l5_cache: OrderedDict[str, torch.Tensor] = OrderedDict()
 
         if not lazy_backbone:
             self._ensure_backbone()
@@ -107,12 +126,15 @@ class MorbLMv1Runtime:
         if "Питання:" not in after_facts:
             return False
         facts_block, q_block = after_facts.split("Питання:", 1)
-        clauses = [c.strip().lstrip("-").strip() for c in re.split(r"[;\n]+", facts_block) if c.strip()]
+        clauses = [c.strip().lstrip("-").strip() for c in cls._STRICT_MEM10_SPLIT_RE.split(facts_block) if c.strip()]
         if not clauses:
             return False
-        if not all(cls._STRICT_MEM10_FACT_LINE_RE.search(c) for c in clauses):
+        if not all(
+            cls._STRICT_MEM10_FACT_LINE_RE.search(c) or cls._STRICT_MEM10_TRANSITION_RE.search(c)
+            for c in clauses
+        ):
             return False
-        return bool(re.search(r"[A-Za-zА-Яа-яІіЇїЄє0-9_]+\.[A-Za-zА-Яа-яІіЇїЄє0-9_]+", q_block.strip()))
+        return bool(cls._STRICT_MEM10_QUESTION_KEY_RE.search(q_block.strip()))
 
     def _verify_bundle(self, b: dict) -> None:
         m = b.get("manifest")
@@ -141,18 +163,8 @@ class MorbLMv1Runtime:
                 raise ValueError(f"Bundle integrity check failed for {name}: {got} != {expected}")
         self.bundle_verified = True
 
-    def verify_integrity_only(self) -> dict:
-        """Runs SHA-256 verification of backbone + bundle without loading full model weights."""
-        if not self.bundle_path.exists():
-            return {"ok": False, "error": f"bundle_not_found: {self.bundle_path}"}
-        try:
-            b = torch.load(str(self.bundle_path), map_location="cpu", weights_only=False)
-            self._verify_bundle(b)
-            return {"ok": True, "backbone_verified_sha256": self.backbone_verified, "bundle_verified_sha256": self.bundle_verified}
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
-
-    def _verify_external_manifest(self) -> None:
+    def _load_verified_external_manifest(self) -> dict[str, str]:
+        """Verifies Ed25519 signature of artifacts_manifest.json (fail-closed) and returns artifacts_sha256 map."""
         ext_p = ROOT / "artifacts_manifest.json"
         sig_p = ROOT / "artifacts_manifest.json.sig"
         pub_p = ROOT / "artifacts_manifest.pub"
@@ -166,13 +178,53 @@ class MorbLMv1Runtime:
             pub.verify(base64.b64decode(sig_p.read_text(encoding="utf-8").strip()), raw_bytes)
         else:
             raise FileNotFoundError("Fail-closed: Ed25519 signature or public key missing for artifacts_manifest.json")
+        self.manifest_verified = True
+        return json.loads(raw_bytes.decode("utf-8")).get("artifacts_sha256", {})
 
-        ext = json.loads(raw_bytes.decode("utf-8")).get("artifacts_sha256", {})
+    def verify_artifact_sha256(self, key: str, fpath: Path) -> bool:
+        """Verifies an individual artifact file against the Ed25519-signed external manifest before deserialization."""
+        ext = self._load_verified_external_manifest()
+        expected = ext.get(key)
+        if not expected:
+            raise ValueError(f"External manifest has no pinned SHA-256 for artifact key: {key}")
+        if not fpath.exists():
+            raise FileNotFoundError(f"Artifact file not found: {fpath}")
+        got = _file_sha256(fpath)
+        if got != expected:
+            raise ValueError(f"External manifest {key} SHA-256 mismatch: {got} != {expected}")
+        return True
+
+    def verify_integrity_only(self) -> dict:
+        """Runs fail-closed Ed25519 + SHA-256 verification of backbone + bundle without loading full model weights."""
+        try:
+            self._verify_external_manifest()
+            if not self.bundle_path.exists():
+                return {
+                    "ok": False,
+                    "manifest_verified_ed25519": self.manifest_verified,
+                    "error": f"bundle_not_found: {self.bundle_path}",
+                }
+            b = torch.load(str(self.bundle_path), map_location="cpu", weights_only=False)
+            self._verify_bundle(b)
+            return {
+                "ok": True,
+                "manifest_verified_ed25519": self.manifest_verified,
+                "backbone_verified_sha256": self.backbone_verified,
+                "bundle_verified_sha256": self.bundle_verified,
+            }
+        except Exception as e:
+            return {"ok": False, "manifest_verified_ed25519": self.manifest_verified, "error": str(e)}
+
+    def _verify_external_manifest(self) -> None:
+        ext = self._load_verified_external_manifest()
+        base_data = getattr(self, "data_dir", self.model_path.parent.parent)
+        onnx_path = getattr(self, "onnx_l5_path", base_data / "validated_models/MorbLM_v0.4b_L5_int8.onnx")
+        adv_path = getattr(self, "adv_adapter_path", base_data / "validated_models/MorbLM_stage17_3_adv_adapter.pt")
         checks = [
             ("backbone", self.model_path, True),
             ("bundle", self.bundle_path, True),
-            ("onnx_l5", getattr(self, "data_dir", self.model_path.parent.parent) / "validated_models/MorbLM_v0.4b_L5_int8.onnx", False),
-            ("stage17_3_adv_adapter", getattr(self, "data_dir", self.model_path.parent.parent) / "validated_models/MorbLM_stage17_3_adv_adapter.pt", False),
+            ("onnx_l5", onnx_path, False),
+            ("stage17_3_adv_adapter", adv_path, False),
         ]
         for key, fpath, required in checks:
             expected = ext.get(key)
@@ -241,61 +293,104 @@ class MorbLMv1Runtime:
             except Exception:
                 self.ort_session = None
 
+        self._l5_cache.clear()
         self._backbone_loaded = True
 
-    def _extract_l5(self, text: str) -> torch.Tensor:
+    def clear_l5_cache(self) -> None:
+        self._l5_cache.clear()
+
+    def _extract_l5(self, text: str, use_cache: bool = True) -> torch.Tensor:
         self._ensure_backbone()
+        if use_cache and self._l5_cache_size > 0 and text in self._l5_cache:
+            self._l5_cache.move_to_end(text)
+            return self._l5_cache[text]
+
         ids = self.tok.encode(format_chatml(text)).ids[-self.cfg.max_seq_len:]
         if self.ort_session is not None:
             import numpy as np
             out = self.ort_session.run(None, {"input_ids": np.array([ids], dtype=np.int64)})[0]
-            return torch.from_numpy(out)
-        rep = []
+            res = torch.from_numpy(out)
+        else:
+            rep = []
 
-        def hook(_m, _inp, out):
-            h = out[0] if isinstance(out, tuple) else out
-            rep.append(h[:, -1, :].detach().float().cpu())
+            def hook(_m, _inp, out):
+                h = out[0] if isinstance(out, tuple) else out
+                rep.append(h[:, -1, :].detach().float().cpu())
 
-        h_reg = self.model.blocks[self.layer_idx].register_forward_hook(hook)
-        with torch.no_grad():
-            self.model(torch.tensor([ids], dtype=torch.long))
-        h_reg.remove()
-        return rep[0]
+            h_reg = self.model.blocks[self.layer_idx].register_forward_hook(hook)
+            try:
+                with torch.inference_mode():
+                    self.model(torch.tensor([ids], dtype=torch.long))
+            finally:
+                h_reg.remove()
+            res = rep[0]
+
+        if use_cache and self._l5_cache_size > 0:
+            self._l5_cache[text] = res
+            if len(self._l5_cache) > self._l5_cache_size:
+                self._l5_cache.popitem(last=False)
+        return res
 
     def generate_fallback(self, text: str, max_new_tokens: int = 24) -> str:
-        """Real autoregressive greedy fallback on frozen MorbLM_v0.4b_sft."""
+        """Real autoregressive greedy fallback on frozen MorbLM_v0.4b_sft (with KV-cache when supported)."""
         self._ensure_backbone()
         ids = self.tok.encode(format_chatml(text)).ids[-self.cfg.max_seq_len:]
         x = torch.tensor([ids], dtype=torch.long)
-        gen_ids = []
-        eos_id = self.tok.token_to_id("<|im_end|>")
-        with torch.no_grad():
-            for _ in range(max_new_tokens):
-                out = self.model(x[:, -self.cfg.max_seq_len:])
-                logits = out[0] if isinstance(out, tuple) else out
-                nxt = int(logits[:, -1, :].argmax(dim=-1).item())
-                if eos_id is not None and nxt == eos_id:
-                    break
-                gen_ids.append(nxt)
-                x = torch.cat([x, torch.tensor([[nxt]], dtype=torch.long)], dim=1)
+        gen_ids: list[int] = []
+        stop_ids: set[int] = set()
+        im_end_id = self.tok.token_to_id("<|im_end|>")
+        if im_end_id is not None:
+            stop_ids.add(im_end_id)
+        cfg_eos = getattr(self.cfg, "eos_id", None)
+        if cfg_eos is not None:
+            stop_ids.add(int(cfg_eos))
+
+        use_kv = bool(getattr(self.model, "supports_kv_cache", False))
+        with torch.inference_mode():
+            if use_kv and (len(ids) + max_new_tokens <= self.cfg.max_seq_len):
+                past_kv = None
+                cur_in = x
+                for _ in range(max_new_tokens):
+                    logits, past_kv = self.model(cur_in, past_key_values=past_kv, use_cache=True)
+                    nxt = int(logits[:, -1, :].argmax(dim=-1).item())
+                    if nxt in stop_ids:
+                        break
+                    gen_ids.append(nxt)
+                    cur_in = torch.tensor([[nxt]], dtype=torch.long)
+            else:
+                buf = torch.empty((1, len(ids) + max_new_tokens), dtype=torch.long)
+                cur_len = len(ids)
+                buf[0, :cur_len] = x[0]
+                for _ in range(max_new_tokens):
+                    start = max(0, cur_len - self.cfg.max_seq_len)
+                    out = self.model(buf[:, start:cur_len])
+                    logits = out[0] if isinstance(out, tuple) else out
+                    nxt = int(logits[:, -1, :].argmax(dim=-1).item())
+                    if nxt in stop_ids:
+                        break
+                    gen_ids.append(nxt)
+                    buf[0, cur_len] = nxt
+                    cur_len += 1
         return self.tok.decode(gen_ids).strip()
 
     def abstain_probability(self, text: str) -> float:
         h = self._extract_l5(text)
         if self.abstain_organ is None or self.socket is None:
             return -1.0
-        with torch.no_grad():
+        with torch.inference_mode():
             logit = self.abstain_organ(self.socket(h))
             return round(float(torch.sigmoid(logit).item()), 4)
 
     def compare_views(self, text_a: str, text_b: str) -> dict:
+        if self.view_adapter is None and not self.bundle_path.exists():
+            return {"error": "view_adapter_unavailable", "verdict": "UNAVAILABLE"}
         self._ensure_backbone()
         if self.view_adapter is None:
             return {"error": "view_adapter_unavailable", "verdict": "UNAVAILABLE"}
         ha = self._extract_l5(text_a)
         hb = self._extract_l5(text_b)
-        raw_cos = float(F.cosine_similarity(ha, hb, dim=-1).item())
-        with torch.no_grad():
+        with torch.inference_mode():
+            raw_cos = float(F.cosine_similarity(ha, hb, dim=-1).item())
             za = F.normalize(self.view_adapter(ha), dim=-1)
             zb = F.normalize(self.view_adapter(hb), dim=-1)
             jepa_cos = float((za * zb).sum(dim=-1).item())
@@ -306,7 +401,23 @@ class MorbLMv1Runtime:
             "verdict": verdict,
         }
 
-    def route_and_answer(self, query: str, with_abstain_audit: bool = False, max_new_tokens: int = 24) -> dict:
+    def _eval_addsub(self, a: float, b: float, op: str) -> float:
+        with torch.inference_mode():
+            use_fp64 = (abs(a) + abs(b) > 8_000_000.0 or not a.is_integer() or not b.is_integer())
+            if use_fp64:
+                x = torch.tensor([[a, b]], dtype=torch.float64)
+                out = F.linear(x, self.addsub_net.fc.weight.double(), self.addsub_net.fc.bias.double())[0]
+            else:
+                out = self.addsub_net(torch.tensor([[a, b]], dtype=torch.float32))[0]
+            return float(out[0].item() if op == "+" else out[1].item())
+
+    def route_and_answer(
+        self,
+        query: str,
+        with_abstain_audit: bool = False,
+        max_new_tokens: int = 24,
+        abstain_threshold: float = 0.75,
+    ) -> dict:
         t0 = time.perf_counter()
         q = query.strip()
 
@@ -324,12 +435,10 @@ class MorbLMv1Runtime:
         if m_add:
             a, op, b = float(m_add.group(1)), m_add.group(2), float(m_add.group(3))
             if abs(a) <= 1e7 and abs(b) <= 1e7:
-                with torch.no_grad():
-                    out = self.addsub_net(torch.tensor([[a, b]]))[0]
-                    val = out[0].item() if op == "+" else out[1].item()
+                val = self._eval_addsub(a, b, op)
                 return {
                     "route": "iws03_add_sub",
-                    "answer": str(int(round(val)) if abs(val - round(val)) < 1e-4 else round(val, 4)),
+                    "answer": str(int(round(val)) if abs(val - round(val)) < 1e-6 else round(val, 4)),
                     "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 }
 
@@ -337,18 +446,17 @@ class MorbLMv1Runtime:
         if m_cmp:
             a, b = float(m_cmp.group(1)), float(m_cmp.group(2))
             if abs(a) <= 1e7 and abs(b) <= 1e7:
-                with torch.no_grad():
-                    out = self.arith_net(torch.tensor([[a, b]]))[0]
-                    eq = self.eq_net(torch.tensor([[a, b]])).item() > 0.0
+                max_val, delta_val = iws02_max_delta(self.arith_net, a, b)
+                eq = iws01_equal(self.eq_net, a, b)
                 return {
                     "route": "iws01_02_cmp",
-                    "answer": f"max={round(out[0].item(), 4)}, delta={round(out[1].item(), 4)}, equal={eq}",
+                    "answer": f"max={round(max_val, 4)}, delta={round(delta_val, 4)}, equal={eq}",
                     "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 }
 
         # 3. Stage 14.4 ABSTAIN gate + real autoregressive generative fallback
         prob = self.abstain_probability(q)
-        if prob >= 0.75:
+        if prob >= abstain_threshold:
             return {
                 "route": "stage14_4_abstain_gate",
                 "stage14_4_abstain_prob": prob,
@@ -365,14 +473,17 @@ class MorbLMv1Runtime:
         }
 
     def info(self, run_verify: bool = True) -> dict:
+        verify_err = None
         if run_verify and self.verify_integrity and not self.bundle_verified:
-            self.verify_integrity_only()
+            vres = self.verify_integrity_only()
+            if not vres.get("ok"):
+                verify_err = vres.get("error")
         eq_p = sum(p.numel() for p in self.eq_net.parameters())
         ar_p = sum(p.numel() for p in self.arith_net.parameters())
         as_p = sum(p.numel() for p in self.addsub_net.parameters())
         bundle_kb = round(self.bundle_path.stat().st_size / 1024.0, 2) if self.bundle_path.exists() else 0.0
         model_kb = round(self.model_path.stat().st_size / 1024.0, 2) if self.model_path.exists() else 0.0
-        return {
+        res = {
             "repo_version": _repo_version(),
             "runtime_version": "MorbLM Runtime v1.0",
             "backbone_version": "MorbLM v0.4b_sft (frozen, 0% modified)",
@@ -386,10 +497,14 @@ class MorbLMv1Runtime:
                 "total_iwsp_params": eq_p + ar_p + as_p,
             },
             "bundle_loaded": self.bundle_path.exists(),
+            "manifest_verified_ed25519": self.manifest_verified,
             "backbone_verified_sha256": self.backbone_verified,
             "bundle_verified_sha256": self.bundle_verified,
             "onnx_int8_l5_verified": self.onnx_verified,
         }
+        if verify_err:
+            res["integrity_error"] = verify_err
+        return res
 
 
 def main() -> None:

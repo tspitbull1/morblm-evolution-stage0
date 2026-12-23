@@ -78,7 +78,9 @@ def main() -> None:
 
     info = rt.info()
     report = {
-        "repo_version": "v1.26.0",
+        "repo_version": info["repo_version"],
+        "runtime_version": "MorbLM_Runtime_v1.0",
+        "backbone_version": "MorbLM_v0.4b_sft",
         "experiment": "Stage 16.2 — Paired Apples-to-Apples Benchmark (Identical Prompts & N)",
         "footprint_measured_kb": {
             "backbone_pt_kb": info["backbone_size_kb"],

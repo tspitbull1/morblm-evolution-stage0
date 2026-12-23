@@ -50,12 +50,14 @@ def summarize(lats_ms: list[float]) -> dict:
 
 
 def main() -> None:
+    import os
     import onnxruntime as ort
     from onnxruntime.quantization import QuantType, quantize_dynamic
 
     t0 = time.time()
-    morb_p = Path("/home/bromidze/CGE_DATA/validated_models/MorbLM_v0.4b_sft.pt")
-    out_dir = Path("/home/bromidze/CGE_DATA/validated_models")
+    data_dir = Path(os.environ.get("CGE_DATA_DIR", str(Path.home() / "CGE_DATA")))
+    out_dir = data_dir / "validated_models"
+    morb_p = out_dir / "MorbLM_v0.4b_sft.pt"
     fp32_onnx = out_dir / "MorbLM_v0.4b_L5_fp32.onnx"
     int8_onnx = out_dir / "MorbLM_v0.4b_L5_int8.onnx"
 
@@ -133,8 +135,9 @@ def main() -> None:
     b_i8 = {**summarize(int8_lats), "cosine_vs_pt": round(statistics.mean(cos_int8), 5), "size_mb": round(int8_onnx.stat().st_size / 1e6, 2)}
 
     speedup_i8 = round(b_pt["mean_ms"] / max(b_i8["mean_ms"], 1e-6), 2)
+    repo_ver = (Path(__file__).resolve().parent.parent / "VERSION").read_text(encoding="utf-8").strip()
     report = {
-        "repo_version": "v1.26.0",
+        "repo_version": repo_ver,
         "experiment": "MorbLM v1.0 L5 ONNX INT8 Acceleration Benchmark",
         "n_prompts": len(encoded),
         "pytorch_fp32_l5": b_pt,
