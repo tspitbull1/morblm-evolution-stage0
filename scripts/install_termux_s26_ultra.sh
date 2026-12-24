@@ -59,8 +59,8 @@ fi
 # 2. Clone or update MorbLM repository
 # ------------------------------------------------------------------------------
 if [[ ! -d "${MORBLM_DIR}/.git" && ! -f "${MORBLM_DIR}/mobile_app/backend/server.py" ]]; then
-    echo "[2/5] Cloning MorbLM repository into ${MORBLM_DIR}..."
-    git clone --depth 1 "${REPO_URL}" "${MORBLM_DIR}"
+    echo "[2/5] Cloning MorbLM repository (branch ${MORBLM_BRANCH:-feat/morblm-mobile-app}) into ${MORBLM_DIR}..."
+    git clone --depth 1 -b "${MORBLM_BRANCH:-feat/morblm-mobile-app}" "${REPO_URL}" "${MORBLM_DIR}"
 else
     echo "[2/5] Using existing MorbLM repository at ${MORBLM_DIR}"
 fi
@@ -73,15 +73,18 @@ cd "${MORBLM_DIR}"
 echo "[3/5] Installing Python dependencies..."
 python -m pip install --upgrade pip setuptools wheel
 python -m pip install --no-cache-dir \
-    pillow \
     python-docx \
     openpyxl \
-    pypdf \
-    numpy
+    pypdf
 
-# OpenCV is optional if Termux opencv-python package wasn't installed
-python -c "import cv2" 2>/dev/null || python -m pip install --no-cache-dir opencv-python-headless || \
-    echo "NOTE: Install Termux 'tur-repo' + 'pkg install python-opencv' if cv2 wheel is unavailable on ARM64."
+# Install pillow/numpy via pip only if Termux prebuilt packages were not already installed
+python -c "import PIL" 2>/dev/null || python -m pip install --no-cache-dir pillow
+python -c "import numpy" 2>/dev/null || python -m pip install --no-cache-dir --only-binary=:all: numpy || true
+
+# OpenCV is strictly optional (FFmpeg handles video decoding/keyframes on Termux ARM64).
+# Never build opencv from source on Android; only accept a prebuilt wheel if one exists.
+python -c "import cv2" 2>/dev/null || python -m pip install --no-cache-dir --only-binary=:all: opencv-python-headless 2>/dev/null || \
+    echo "NOTE: cv2 not installed (optional — FFmpeg handles video analysis cleanly on Termux ARM64)."
 
 # ------------------------------------------------------------------------------
 # 4. Build Offline ZSU Statutes SQLite FTS5 Knowledge Base

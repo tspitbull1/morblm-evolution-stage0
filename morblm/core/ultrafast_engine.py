@@ -17,8 +17,10 @@ from dataclasses import dataclass
 import hashlib
 import threading
 import time
-from typing import Any, Callable
-import torch
+from typing import Any, Callable, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import torch
 
 
 @dataclass
@@ -43,24 +45,26 @@ class PrefixKVCache:
 
     def __init__(self, max_entries: int = 16):
         self.max_entries = max(1, int(max_entries))
-        self._store: OrderedDict[tuple[int, ...], tuple[torch.Tensor, list[tuple[torch.Tensor, torch.Tensor]]]] = OrderedDict()
+        self._store: OrderedDict[tuple[int, ...], tuple[Any, list[tuple[Any, Any]]]] = OrderedDict()
         self._lock = threading.Lock()
         self.stats = PrefixCacheStats()
 
     @staticmethod
-    def _clone_kv(kv: list[tuple[torch.Tensor, torch.Tensor]]) -> list[tuple[torch.Tensor, torch.Tensor]]:
+    def _clone_kv(kv: list[tuple[Any, Any]]) -> list[tuple[Any, Any]]:
         return [(k.clone(), v.clone()) for k, v in kv]
 
     def prefill_with_prefix_reuse(
         self,
-        model: torch.nn.Module,
+        model: Any,
         full_ids: list[int],
         prefix_len: int = 0,
-    ) -> tuple[torch.Tensor, list[tuple[torch.Tensor, torch.Tensor]], bool]:
+    ) -> tuple[Any, list[tuple[Any, Any]], bool]:
         """Prefills `full_ids`, reusing cached KV state for `full_ids[:prefix_len]` when available.
 
         Returns `(last_logits, past_key_values, cache_hit)`.
         """
+        import torch
+
         if not full_ids:
             raise ValueError("full_ids must be non-empty")
 

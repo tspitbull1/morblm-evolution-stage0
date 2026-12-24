@@ -22,13 +22,92 @@ from pathlib import Path
 from typing import Any
 
 from morblm.core.llm_bridge import LLMBridgeConfig, LocalLLMFusionBridge
-from morblm.core.organ_bus import SinglePassOrganBus
 from morblm.core.plugins import PluginRegistry, _process_current_rss_mb
 from morblm.core.ultrafast_engine import (
     FrameReuseCache,
     PrefixKVCache,
     SharedWeightAsyncObserver,
 )
+
+try:
+    from morblm.core.organ_bus import SinglePassOrganBus
+except ImportError:
+    SinglePassOrganBus = None  # type: ignore[assignment,misc]
+
+
+class _PurePythonV1Fallback:
+    """Lightweight torch-free v1 fallback for Termux/Android ARM64 environments without PyTorch.
+
+    Preserves deterministic Tier-0 arithmetic & comparison routing while letting `MorbLMv2Runtime`
+    run ZSU Statutes KB, documents, vision/EXIF, video/FFmpeg, Ukrainian NLP, memory, and Tier-1 LLM
+    (llama-server / Ollama / Fasolka) with zero PyTorch dependency.
+    """
+
+    _STRICT_ARITH_RE = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*([+\-])\s*(-?\d+(?:\.\d+)?)\s*=?\s*$")
+    _STRICT_CMP_RE = re.compile(
+        r"^\s*(?:max|delta|порівняй)\s*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)\s*$",
+        re.IGNORECASE,
+    )
+
+    def __init__(self, model_path: str | Path | None = None):
+        self.model_path = Path(model_path) if model_path else Path("MorbLM_v0.4b_sft.pt")
+
+    @staticmethod
+    def is_valid_mem10_schema(text: str) -> bool:
+        return False
+
+    @staticmethod
+    def _fmt_num(val: float) -> str:
+        return str(int(val)) if float(val).is_integer() else f"{val:g}"
+
+    def route_and_answer(
+        self,
+        query: str,
+        with_abstain_audit: bool = False,
+        max_new_tokens: int = 24,
+        abstain_threshold: float = 0.75,
+    ) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        q = (query or "").strip()
+
+        m_arith = self._STRICT_ARITH_RE.match(q)
+        if m_arith:
+            a, op, b = float(m_arith.group(1)), m_arith.group(2), float(m_arith.group(3))
+            res = a + b if op == "+" else a - b
+            return {
+                "route": "iws03_pure_python",
+                "answer": self._fmt_num(res),
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            }
+
+        m_cmp = self._STRICT_CMP_RE.match(q)
+        if m_cmp:
+            a, b = float(m_cmp.group(1)), float(m_cmp.group(2))
+            q_low = q.lower()
+            if q_low.startswith("delta"):
+                ans = self._fmt_num(abs(a - b))
+            elif q_low.startswith("max"):
+                ans = self._fmt_num(max(a, b))
+            else:
+                ans = f"max={self._fmt_num(max(a, b))}, delta={self._fmt_num(abs(a - b))}"
+            return {
+                "route": "iws02_pure_python",
+                "answer": ans,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+            }
+
+        raise FileNotFoundError(
+            "PyTorch не встановлено (режим Termux pure-Python): для вільного діалогу підключіть "
+            "локальний llama-server (Gemma 3 / Lapa) або перемкніть сервер на Fasolka."
+        )
+
+    def info(self, run_verify: bool = True) -> dict[str, Any]:
+        return {
+            "runtime_version": "pure-python-mobile",
+            "torch_available": False,
+            "backbone_loaded": False,
+            "integrity_verified": None,
+        }
 
 
 class MorbLMv2Runtime:
@@ -62,16 +141,22 @@ class MorbLMv2Runtime:
         llm_bridge_config: LLMBridgeConfig | None = None,
         mobile_12gb: bool = False,
     ):
-        from morblm_unified_cli import MorbLMv1Runtime
-
         self.mobile_12gb = bool(mobile_12gb)
-        self.v1 = MorbLMv1Runtime(
-            model_path=model_path,
-            bundle_path=bundle_path,
-            onnx_l5_path=onnx_l5_path,
-            lazy_backbone=lazy_backbone,
-            verify_integrity=verify_integrity,
-        )
+        try:
+            from morblm_unified_cli import MorbLMv1Runtime
+
+            self.v1: Any = MorbLMv1Runtime(
+                model_path=model_path,
+                bundle_path=bundle_path,
+                onnx_l5_path=onnx_l5_path,
+                lazy_backbone=lazy_backbone,
+                verify_integrity=verify_integrity,
+            )
+            self.torch_available = True
+        except ImportError:
+            self.v1 = _PurePythonV1Fallback(model_path=model_path)
+            self.torch_available = False
+
         self.zsu_db_path = Path(zsu_db_path) if zsu_db_path else None
         self.doc_index_path = Path(doc_index_path) if doc_index_path else None
 
@@ -89,8 +174,8 @@ class MorbLMv2Runtime:
             llm_bridge_config = LLMBridgeConfig(context_length=4096)
         self.llm_bridge = LocalLLMFusionBridge(llm_bridge_config)
 
-        # 1-pass L5 multi-organ bus (32B protocol)
-        self.organ_bus = SinglePassOrganBus(d_model=384, message_bytes=32)
+        # 1-pass L5 multi-organ bus (32B protocol; optional when PyTorch is absent on mobile)
+        self.organ_bus = SinglePassOrganBus(d_model=384, message_bytes=32) if SinglePassOrganBus is not None else None
 
         # Thread-safe lazy plugin registry (3 GB plugin ceiling on 12 GB Android vs 24 GB on 32 GB desktop)
         mem_budget_mb = 3072.0 if self.mobile_12gb else 24576.0
