@@ -14,6 +14,8 @@ Integrates:
 
 from __future__ import annotations
 
+import gc
+import os
 import re
 import time
 from pathlib import Path
@@ -21,7 +23,7 @@ from typing import Any
 
 from morblm.core.llm_bridge import LLMBridgeConfig, LocalLLMFusionBridge
 from morblm.core.organ_bus import SinglePassOrganBus
-from morblm.core.plugins import PluginRegistry
+from morblm.core.plugins import PluginRegistry, _process_current_rss_mb
 from morblm.core.ultrafast_engine import (
     FrameReuseCache,
     PrefixKVCache,
@@ -31,6 +33,9 @@ from morblm.core.ultrafast_engine import (
 
 class MorbLMv2Runtime:
     """Unified lazy-loading MorbLM Runtime v2.0 orchestrating Tier-0 organs and optional Tier-1 Lapa/Qwen fusion."""
+
+    # Heavyweight organs evicted immediately after turns in mobile_12gb mode
+    HEAVY_PLUGINS: tuple[str, ...] = ("vlm", "video", "ocr", "translator")
 
     # Strict trigger for auto-routing ZSU Statutes queries (never hijacks casual Ukrainian chat!)
     _ZSU_INTENT_RE = re.compile(
@@ -55,9 +60,11 @@ class MorbLMv2Runtime:
         lazy_backbone: bool = True,
         verify_integrity: bool = True,
         llm_bridge_config: LLMBridgeConfig | None = None,
+        mobile_12gb: bool = False,
     ):
         from morblm_unified_cli import MorbLMv1Runtime
 
+        self.mobile_12gb = bool(mobile_12gb)
         self.v1 = MorbLMv1Runtime(
             model_path=model_path,
             bundle_path=bundle_path,
@@ -69,18 +76,25 @@ class MorbLMv2Runtime:
         self.doc_index_path = Path(doc_index_path) if doc_index_path else None
 
         # UltraFast Embodied CPU primitives (RUA / VLA patterns)
-        self.prefix_kv_cache = PrefixKVCache(max_entries=16)
-        self.frame_reuse_cache = FrameReuseCache(max_entries=128, hamming_threshold=4)
+        if self.mobile_12gb:
+            self.prefix_kv_cache = PrefixKVCache(max_entries=4)
+            self.frame_reuse_cache = FrameReuseCache(max_entries=32, hamming_threshold=4)
+        else:
+            self.prefix_kv_cache = PrefixKVCache(max_entries=16)
+            self.frame_reuse_cache = FrameReuseCache(max_entries=128, hamming_threshold=4)
         self.async_observer = SharedWeightAsyncObserver(max_workers=1)
 
         # Tier-1 Lapa LLM / MamayLM / Qwen fusion bridge (lazy discovery)
+        if llm_bridge_config is None and self.mobile_12gb and not os.environ.get("MORBLM_TIER1_CTX"):
+            llm_bridge_config = LLMBridgeConfig(context_length=4096)
         self.llm_bridge = LocalLLMFusionBridge(llm_bridge_config)
 
         # 1-pass L5 multi-organ bus (32B protocol)
         self.organ_bus = SinglePassOrganBus(d_model=384, message_bytes=32)
 
-        # Thread-safe lazy plugin registry
-        self.plugins = PluginRegistry()
+        # Thread-safe lazy plugin registry (3 GB plugin ceiling on 12 GB Android vs 24 GB on 32 GB desktop)
+        mem_budget_mb = 3072.0 if self.mobile_12gb else 24576.0
+        self.plugins = PluginRegistry(memory_budget_mb=mem_budget_mb)
         self._register_plugins()
 
     def _register_plugins(self) -> None:
@@ -388,10 +402,81 @@ class MorbLMv2Runtime:
     def unload_idle_plugins(self, max_idle_sec: float = 300.0) -> list[str]:
         return self.plugins.unload_idle(max_idle_sec=max_idle_sec)
 
+    def enforce_memory_budget(
+        self,
+        keep_plugins: set[str] | tuple[str, ...] | None = None,
+        max_idle_sec: float | None = None,
+    ) -> dict[str, Any]:
+        """Enforce RAM hygiene (especially strict in ``mobile_12gb`` mode on 12 GB Android devices).
+
+        - In ``mobile_12gb`` mode: immediately evicts heavyweight multimodal/MT plugins
+          (``vlm``, ``video``, ``ocr``, ``translator``) after use, evicts idle organs
+          past ``max_idle_sec`` (default 45 s), and trims caches/remaining organs if RSS
+          still exceeds ``plugins.memory_budget_mb``.
+        - In desktop mode: evicts idle organs (default 300 s) and evicts heavy plugins
+          only if process RSS exceeds ``plugins.memory_budget_mb``.
+        """
+        keep = set(keep_plugins or ())
+        idle_limit = (45.0 if self.mobile_12gb else 300.0) if max_idle_sec is None else float(max_idle_sec)
+        ram_before = _process_current_rss_mb()
+        unloaded: list[str] = []
+
+        if self.mobile_12gb:
+            for name in self.HEAVY_PLUGINS:
+                if name not in keep and self.plugins.is_loaded(name):
+                    if self.plugins.unload(name, run_gc=False):
+                        unloaded.append(name)
+
+        # Idle eviction
+        if idle_limit >= 0:
+            for name in self.plugins.list_plugins():
+                if name in keep or not self.plugins.is_loaded(name):
+                    continue
+                st = self.plugins.status(name)
+                if st.last_used is not None and (time.time() - st.last_used) >= idle_limit:
+                    if self.plugins.unload(name, run_gc=False):
+                        unloaded.append(name)
+
+        if unloaded:
+            gc.collect()
+
+        # Hard budget check: if still above budget, evict remaining non-kept loaded plugins
+        cur_rss = _process_current_rss_mb()
+        if cur_rss > self.plugins.memory_budget_mb:
+            # First evict heavy plugins even in non-mobile mode
+            for name in self.HEAVY_PLUGINS:
+                if name not in keep and self.plugins.is_loaded(name):
+                    if self.plugins.unload(name, run_gc=False):
+                        unloaded.append(name)
+            gc.collect()
+            cur_rss = _process_current_rss_mb()
+
+        if cur_rss > self.plugins.memory_budget_mb:
+            for name in self.plugins.list_plugins():
+                if name not in keep and self.plugins.is_loaded(name):
+                    if self.plugins.unload(name, run_gc=False):
+                        unloaded.append(name)
+            if hasattr(self.frame_reuse_cache, "clear"):
+                self.frame_reuse_cache.clear()
+            if hasattr(self.prefix_kv_cache, "clear"):
+                self.prefix_kv_cache.clear()
+            gc.collect()
+
+        ram_after = _process_current_rss_mb()
+        return {
+            "mobile_12gb": self.mobile_12gb,
+            "unloaded": unloaded,
+            "ram_before_mb": round(ram_before, 2),
+            "ram_after_mb": round(ram_after, 2),
+            "memory_budget_mb": self.plugins.memory_budget_mb,
+            "within_budget": ram_after <= self.plugins.memory_budget_mb,
+        }
+
     def info(self, run_verify: bool = True) -> dict[str, Any]:
         base = self.v1.info(run_verify=run_verify)
         base.update({
             "runtime_v2_version": "MorbLM Runtime v2.0",
+            "mobile_12gb": self.mobile_12gb,
             "plugins": self.plugins.summary(),
             "tier1_llm_bridge": self.llm_bridge.status(),
             "ultrafast_caches": {

@@ -1,0 +1,22 @@
+{
+  "name": "MorbLM v2.0 — Офлайн AI Чат",
+  "short_name": "MorbLM",
+  "description": "Приватний офлайн AI-чат для Samsung Galaxy S26 Ultra: Статути ЗСУ, документи, OPSEC EXIF, OCR, відео, переклад і Lapa/Gemma LLM.",
+  "lang": "uk",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

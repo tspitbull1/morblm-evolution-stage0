@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Hexagonal Shield (Cyan accent) within 66dp adaptive safe zone -->
+    <path
+        android:fillColor="#0B131B"
+        android:pathData="M54,24 L78,36 L78,62 C78,74 66,82 54,86 C42,82 30,74 30,62 L30,36 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#38BDF8"
+        android:strokeLineJoin="round" />
+
+    <!-- Inner Emerald Shield Highlight Arc -->
+    <path
+        android:pathData="M35,62 C35,71 44,77.5 54,81 C64,77.5 73,71 73,62"
+        android:strokeWidth="2.4"
+        android:strokeColor="#2EA043"
+        android:strokeLineCap="round" />
+
+    <!-- Stylized MorbLM Neural 'M' Monogram -->
+    <path
+        android:pathData="M39,65 L39,43 L54,57 L69,43 L69,65"
+        android:strokeWidth="4.4"
+        android:strokeColor="#F0F6FC"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Cyan Top-Left & Top-Right Neural Nodes -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M39,39.5 A3.5,3.5 0 1,0 39,46.5 A3.5,3.5 0 1,0 39,39.5 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M69,39.5 A3.5,3.5 0 1,0 69,46.5 A3.5,3.5 0 1,0 69,39.5 Z" />
+
+    <!-- Emerald Core Apex Node -->
+    <path
+        android:fillColor="#2EA043"
+        android:pathData="M54,53.2 A3.8,3.8 0 1,0 54,60.8 A3.8,3.8 0 1,0 54,53.2 Z" />
+</vector>

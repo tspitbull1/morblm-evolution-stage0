@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MorbLM Chat</string>
+    <string name="chooser_title">Обрати файл або зробити фото — MorbLM</string>
+    <string name="server_settings_title">Сервер MorbLM</string>
+    <string name="termux_not_installed">Termux не встановлено. Встановіть Termux (F-Droid / GitHub).</string>
+    <string name="download_started">Завантаження у Downloads/MorbLM/: %1$s</string>
+    <string name="download_failed">Помилка завантаження файлу</string>
+</resources>

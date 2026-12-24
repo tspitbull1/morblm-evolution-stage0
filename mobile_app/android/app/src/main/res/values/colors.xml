@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oled_black">#000000</color>
+    <color name="oled_surface">#0D1117</color>
+    <color name="oled_card">#161B22</color>
+    <color name="oled_border">#21262D</color>
+    <color name="text_primary">#F0F6FC</color>
+    <color name="text_secondary">#8B949E</color>
+    <color name="accent_cyan">#38BDF8</color>
+    <color name="accent_emerald">#2EA043</color>
+    <color name="accent_amber">#D29922</color>
+    <color name="accent_red">#F85149</color>
+</resources>

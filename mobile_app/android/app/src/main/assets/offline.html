@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>MorbLM Chat — Офлайн</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0D1117;
+      --card: #161B22;
+      --border: #21262D;
+      --text: #F0F6FC;
+      --muted: #8B949E;
+      --cyan: #38BDF8;
+      --emerald: #2EA043;
+      --amber: #D29922;
+      --red: #F85149;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+    }
+
+    .wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 28px 18px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: #07131B;
+      border: 1px solid #1C3545;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.14);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(210, 153, 34, 0.14);
+      border: 1px solid rgba(210, 153, 34, 0.4);
+      color: var(--amber);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .meta-label {
+      color: var(--muted);
+    }
+
+    .meta-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--cyan);
+      font-size: 12.5px;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .meta-val.ram {
+      color: var(--emerald);
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    button {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0EA5E9, #2EA043);
+      border-color: transparent;
+      color: #000000;
+      font-weight: 700;
+    }
+
+    .btn-cyan {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--cyan);
+    }
+
+    .btn-emerald {
+      border-color: rgba(46, 160, 67, 0.45);
+      color: #3FB950;
+    }
+
+    .cmd-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cmd-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .copy-btn {
+      width: auto;
+      min-height: 34px;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 10px;
+      border-color: var(--border);
+      background: var(--card);
+      color: var(--cyan);
+    }
+
+    pre {
+      margin: 0;
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #A5D6FF;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="logo" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 108 108" fill="none">
+          <path d="M54 20 L80 33 L80 62 C80 75 67 84 54 88 C41 84 28 75 28 62 L28 33 Z"
+                fill="#0B131B" stroke="#38BDF8" stroke-width="3.6" stroke-linejoin="round" />
+          <path d="M35 62 C35 72 44 79 54 83 C64 79 73 72 73 62"
+                stroke="#2EA043" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M38 66 L38 42 L54 57 L70 42 L70 66"
+                stroke="#F0F6FC" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="38" cy="42" r="3.6" fill="#38BDF8" />
+          <circle cx="70" cy="42" r="3.6" fill="#38BDF8" />
+          <circle cx="54" cy="57" r="4" fill="#2EA043" />
+        </svg>
+      </div>
+      <h1>MorbLM Chat</h1>
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span>Сервер MorbLM не відповідає</span>
+      </div>
+      <p class="sub">
+        Запустіть локальний сервер у Termux на S26 Ultra або перемкніться на Fasolka (LAN / Tailscale).
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="meta-row">
+        <span class="meta-label">Поточний сервер</span>
+        <span class="meta-val" id="serverUrl">http://127.0.0.1:8765</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Пристрій · RAM</span>
+        <span class="meta-val ram" id="deviceRam">Android · завантаження...</span>
+      </div>
+    </section>
+
+    <section class="actions">
+      <button class="btn-primary" id="btnRetry" onclick="retryNow()">
+        🔄 Повторити підключення
+      </button>
+      <button class="btn-cyan" onclick="openSettings()">
+        🌐 Перемкнути сервер (Termux / Fasolka)
+      </button>
+      <button class="btn-emerald" onclick="launchTermux()">
+        💻 Відкрити Termux
+      </button>
+    </section>
+
+    <section class="card">
+      <div class="cmd-header">
+        <span class="cmd-title">Швидкий запуск бекенду в Termux</span>
+        <button class="copy-btn" onclick="copySetup()">📋 Копіювати</button>
+      </div>
+      <pre id="setupCmd">cd ~/morblm-evolution-stage0
+bash scripts/install_termux_s26_ultra.sh
+morblm-start</pre>
+      <p class="hint">
+        Для підключення до ноутбука Fasolka запустіть сервер з прапорцем <code>--lan</code> та вкажіть його LAN / Tailscale IP у «Перемкнути сервер».
+      </p>
+    </section>
+  </main>
+
+  <script>
+    function refreshMeta() {
+      try {
+        if (window.MorbLMNative) {
+          var url = window.MorbLMNative.getServerUrl();
+          if (url) {
+            document.getElementById('serverUrl').textContent = url;
+          }
+          var raw = window.MorbLMNative.getDeviceInfoJson();
+          if (raw) {
+            var info = JSON.parse(raw);
+            var totalGb = (info.total_ram_mb / 1024).toFixed(1);
+            var availGb = (info.available_ram_mb / 1024).toFixed(1);
+            document.getElementById('deviceRam').textContent =
+              info.model + ' · Android ' + info.android_version +
+              ' · вільно ' + availGb + ' / ' + totalGb + ' ГБ';
+          }
+        }
+      } catch (e) {
+        // Fallback silently if opened outside native WebView
+      }
+    }
+
+    function retryNow() {
+      var btn = document.getElementById('btnRetry');
+      btn.textContent = '⏳ Підключення...';
+      if (window.MorbLMNative && window.MorbLMNative.retryConnection) {
+        window.MorbLMNative.retryConnection();
+      } else {
+        window.location.reload();
+      }
+    }
+
+    function openSettings() {
+      if (window.MorbLMNative && window.MorbLMNative.openServerSettings) {
+        window.MorbLMNative.openServerSettings();
+      }
+    }
+
+    function launchTermux() {
+      if (window.MorbLMNative && window.MorbLMNative.openTermux) {
+        window.MorbLMNative.openTermux();
+      }
+    }
+
+    function copySetup() {
+      var text = document.getElementById('setupCmd').textContent;
+      if (window.MorbLMNative && window.MorbLMNative.copyToClipboard) {
+        window.MorbLMNative.copyToClipboard(text);
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      }
+    }
+
+    refreshMeta();
+  </script>
+</body>
+</html>

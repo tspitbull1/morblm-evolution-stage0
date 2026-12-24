@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pure OLED True-Black base -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Subtle cybernetic ambient glow ring -->
+    <path
+        android:fillColor="#071822"
+        android:pathData="M54,14 A40,40 0 1,0 54,94 A40,40 0 1,0 54,14 Z" />
+    <!-- Precision geometric outer circuit accents -->
+    <path
+        android:pathData="M18,54 L26,54 M82,54 L90,54 M54,18 L54,26 M54,82 L54,90"
+        android:strokeWidth="1.5"
+        android:strokeColor="#163242"
+        android:strokeLineCap="round" />
+</vector>
