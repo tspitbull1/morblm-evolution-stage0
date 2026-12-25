@@ -9,7 +9,7 @@ models cannot hallucinate statute articles or verified numbers.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import os
 import re
@@ -43,11 +43,11 @@ UKRAINIAN_SYSTEM_PROMPT = (
 
 @dataclass
 class LLMBridgeConfig:
-    ollama_url: str = os.environ.get("MORBLM_OLLAMA_URL", "http://127.0.0.1:11434")
-    openai_base_url: str = os.environ.get("MORBLM_OPENAI_URL", "")
-    model: str = os.environ.get("MORBLM_TIER1_MODEL", "")
-    context_length: int = int(os.environ.get("MORBLM_TIER1_CTX", "32768"))
-    timeout_sec: float = float(os.environ.get("MORBLM_TIER1_TIMEOUT", "60.0"))
+    ollama_url: str = field(default_factory=lambda: os.environ.get("MORBLM_OLLAMA_URL", "http://127.0.0.1:11434"))
+    openai_base_url: str = field(default_factory=lambda: os.environ.get("MORBLM_OPENAI_URL", ""))
+    model: str = field(default_factory=lambda: os.environ.get("MORBLM_TIER1_MODEL", ""))
+    context_length: int = field(default_factory=lambda: int(os.environ.get("MORBLM_TIER1_CTX", "32768")))
+    timeout_sec: float = field(default_factory=lambda: float(os.environ.get("MORBLM_TIER1_TIMEOUT", "120.0")))
     temperature: float = 0.2
 
 
@@ -74,23 +74,45 @@ class LocalLLMFusionBridge:
         except Exception:
             return []
 
+    def probe_openai_compat(self, base_url: str, timeout: float = 1.0) -> str | None:
+        """Probe an OpenAI-compatible llama-server (/v1/models) and return its active model ID if healthy."""
+        try:
+            res = self._http_json(f"{base_url.rstrip('/')}/v1/models", timeout=timeout)
+            data = res.get("data") or []
+            if isinstance(data, list) and data and isinstance(data[0], dict) and data[0].get("id"):
+                return str(data[0]["id"])
+            return self._resolved_model or "local-llm"
+        except Exception:
+            return None
+
     def discover_best_model(self) -> tuple[str | None, str]:
         """Returns (model_name, backend) preferring Lapa LLM / MamayLM / Gemma 3 / Qwen2.5."""
         if self.config.openai_base_url:
+            if not self._resolved_model:
+                probed = self.probe_openai_compat(self.config.openai_base_url, timeout=1.0)
+                if probed:
+                    self._resolved_model = probed
             return (self._resolved_model or "lapa-llm"), "openai_compat"
         if self._resolved_model:
             return self._resolved_model, "ollama"
         models = self.list_ollama_models(timeout=1.5)
-        if not models:
-            return None, "unavailable"
-        lower_map = {m.lower(): m for m in models}
-        for pref in PREFERRED_UKRAINIAN_MODELS:
-            for low, orig in lower_map.items():
-                if pref in low:
-                    self._resolved_model = orig
-                    return orig, "ollama"
-        self._resolved_model = models[0]
-        return models[0], "ollama"
+        if models:
+            lower_map = {m.lower(): m for m in models}
+            for pref in PREFERRED_UKRAINIAN_MODELS:
+                for low, orig in lower_map.items():
+                    if pref in low:
+                        self._resolved_model = orig
+                        return orig, "ollama"
+            self._resolved_model = models[0]
+            return models[0], "ollama"
+        # Auto-discover local llama-server on default port 8080 even if started after MorbLM
+        default_llama_url = os.environ.get("MORBLM_LLAMA_DEFAULT_URL", "http://127.0.0.1:8080")
+        probed = self.probe_openai_compat(default_llama_url, timeout=0.8)
+        if probed:
+            self.config.openai_base_url = default_llama_url
+            self._resolved_model = probed
+            return probed, "openai_compat"
+        return None, "unavailable"
 
     def status(self) -> dict[str, Any]:
         model, backend = self.discover_best_model()
@@ -178,7 +200,22 @@ class LocalLLMFusionBridge:
                     "max_tokens": max_tokens,
                     "temperature": self.config.temperature,
                 }
-                res = self._http_json(url, payload)
+                try:
+                    res = self._http_json(url, payload)
+                except urllib.error.HTTPError as http_err:
+                    # Fallback for strict Gemma / Lapa GGUF templates that reject separate 'system' role
+                    if http_err.code == 400 and system_prompt:
+                        merged_payload = {
+                            "model": model,
+                            "messages": [
+                                {"role": "user", "content": f"{system_prompt}\n\n{user_prompt}"},
+                            ],
+                            "max_tokens": max_tokens,
+                            "temperature": self.config.temperature,
+                        }
+                        res = self._http_json(url, merged_payload)
+                    else:
+                        raise
                 text = res["choices"][0]["message"]["content"].strip()
             else:
                 url = f"{self.config.ollama_url.rstrip('/')}/api/chat"
